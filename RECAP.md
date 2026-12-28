@@ -272,8 +272,26 @@ Vérifié SRD : une carte = niveau, domaine, type (3 types : capacité / sort / 
   - **Bug corrigé** (trouvé en testant) : depuis la V0.4, les persos par défaut n'avaient pas de `defense` → sur une installation NEUVE, la sauvegarde était jugée invalide au 2e lancement et tout repartait aux défauts (copie dans `-secours`). Ne touchait pas Enguy (ses données venaient de migrations). Leçon : quand `persoValide` exige un nouveau champ, l'ajouter AUSSI à `personnagesParDefaut`.
   - Testé en simulation (Chrome headless : migration v8 → v9, création, modification, doublon, échappement HTML, persistance, import piégé, cascade, installation neuve).
 
+### Session 10 — 2026-12-28
+- ✅ Étape 1 validée sur téléphone.
+- [x] Étape 2 (`?v=51`) : choix des 2 cartes à la création. Pas de changement de sauvegarde (`perso.cartes` = ids, déjà prévu en v9).
+  - `CARTES_CREATION = { nombre: 2, niveau: 1 }`. `cartesProposees()` = cartes de niveau 1 des domaines de la classe ; `cartesChoisies()` = ids du perso encore valables (on compte toujours ça, jamais `perso.cartes.length`) ; `basculerCarte()` choisit / rend.
+  - Obligatoire pour valider : une classe sans domaine, ou avec moins de 2 cartes de niveau 1, bloque la création (message d'aide qui dit quoi remplir).
+  - Changer de classe garde seulement les cartes encore permises (domaine commun), en création uniquement. Carte retirée des listes = plus comptée.
+  - `trierCartes()` partagée entre ☰ Listes et la création.
+  - Testé dans Chrome headless (filtre, limite, changement de classe, refus, validation, rechargement, carte retirée, échappement HTML).
+
+## V0.6 — montée de niveau (décidé le 2026-12-28, À CADRER avant de coder)
+Remplace l'anglais, repoussé après. Règles lues dans une copie en ligne du SRD (seansbox.github.io) :
+1. **Paliers** : niveaux 2, 5, 8 → +1 Expérience à +2 et +1 Compétence ; aux niveaux 5 et 8, on efface aussi les marques sur les caracs.
+2. **2 améliorations** au choix (tier actuel ou inférieur, cases limitées) : +1 à 2 caracs non marquées ; PV ; Stress ; +1 à 2 Expériences ; carte de domaine en plus ; Esquive +1 ; carte de sous-classe suivante ; Compétence +1 (coûte les 2 choix) ; multiclassage (coûte les 2 choix, hors périmètre).
+3. **Seuils de dégâts** +1. 4. **1 carte de domaine** (niveau ≤ perso), échange d'une ancienne possible.
+- **Compétence** = Proficiency = nombre de dés de dégâts d'arme. Terme du kit de démarrage VF (Black Book Editions). Ce kit dit aussi « Esquive » (l'app : Évasion) et « Prix de rappel » (l'app : Coût de rappel).
+- **Manque dans l'app** : Expériences, Compétence, marques sur les caracs, sous-classes en 3 rangs (base / spécialisation / maîtrise), loadout / vault.
+- **À vérifier** : nombre de cases par amélioration et par tier ; valeurs de départ (Compétence, Expériences).
+
 ## Prochaine étape
-**V0.5 étape 1 à valider sur téléphone**, puis étape 2 (choix des 2 cartes à la création). Idées notées pour plus tard : repos court / long (remplace l'ancien Soin complet), calcul auto des seuils à la montée de niveau, calculateur de dégâts, loadout / vault avec la montée de niveau. V0.6 = anglais.
+**V0.5 étape 2 à valider sur téléphone**, puis étape 3 (cartes de domaine dans le deck, juste après la fiche), puis étape 4 (correction MJ). Ensuite cadrage V0.6. Idées notées pour plus tard : repos court / long (remplace l'ancien Soin complet), calculateur de dégâts, anglais.
 - Rappels : contenu privé (localStorage + exports), jamais dans le dépôt. Pas de multiclassage. Réponse de Darrington Press attendue.
 
 **Petites dettes (non urgentes)** : icônes de l'app encore sarcelle/or (thème passé argent + or) → à refaire par Enguy ; bouton retour d'Android = perte possible d'un brouillon de capacité ; renommer le dépôt (optionnel).

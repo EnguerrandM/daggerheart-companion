@@ -370,6 +370,27 @@
     .entree button.editer { border-color: var(--accent); color: var(--accent); }
     .vide { color: var(--texte-doux); font-style: italic; }
     .aide { color: var(--texte-doux); font-size: 0.85rem; font-style: italic; }
+    /* ===== Création : choix des cartes de domaine ===== */
+    .choix-cartes { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1rem; }
+    .choix-carte {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      padding: 0.75rem;
+      border: 1px solid var(--bordure);
+      border-left: 6px solid var(--d1);   /* couleur du domaine */
+      border-radius: 10px;
+      background: var(--carte-creux);
+      color: var(--texte);
+      font: inherit;
+      text-align: left;
+    }
+    .choix-carte .secondaire { color: var(--texte-doux); font-size: 0.9rem; }
+    .choix-carte .texte-carte { font-size: 0.9rem; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+    /* outline = contour dessiné PAR-DESSUS : la carte ne change pas de taille */
+    .choix-carte[aria-pressed="true"] { outline: 2px solid var(--or); }
+    .choix-carte[aria-pressed="true"] strong { color: var(--or-clair); }
+    .choix-carte:disabled { opacity: 0.45; }
     /* ===== Création : jetons de caracs ===== */
     .reserve {
       display: flex;
@@ -466,7 +487,7 @@
        avant de l'exécuter, sinon il ne trouverait pas <div id="app"> -->
   <!-- ?v=2 : numéro de version. Le changer force le navigateur à
        recharger app.js au lieu de servir sa vieille copie en cache. -->
-  <script src="app.js?v=50" defer></script>
+  <script src="app.js?v=51" defer></script>
 
   <!-- Enregistre le service worker (sw.js) : réseau d'abord + hors-ligne.
        "if" : les vieux navigateurs sans service worker ignorent simplement. -->

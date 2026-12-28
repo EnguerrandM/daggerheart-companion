@@ -115,6 +115,14 @@ const TEXTES = {
   niv: (n) => `Niv. ${n}`,
   confirmerRetraitDomaine: (nom, n) => `Retirer ${nom} de la liste ?` + (n > 0 ? ` Ses ${n} carte(s) seront retirées aussi.` : ""),
 
+  // Choix des cartes à la création (V0.5, étape 2)
+  cartesDomaine: (n, max) => `Cartes de domaine (${n} / ${max})`,
+  cartesManquantes: (n, max) => `cartes de domaine (${n} / ${max})`,
+  aideCartes: (max) => `Touche une carte pour la choisir (${max} au total), touche-la encore pour la rendre.`,
+  classeSansDomaine: "Cette classe n'a pas de domaine : ajoute-les dans ☰ Listes (✎ sur la classe).",
+  pasAssezDeCartes: (n, max) => `Il faut au moins ${max} cartes de niveau 1 dans les domaines de cette classe (il y en a ${n}) : ajoute-en dans ☰ Listes, sous le domaine.`,
+  rappelCourt: (n) => `Rappel ${n}`,
+
   compteurCapacite: (i, n) => `Capacité ${i} / ${n}`,
   precedente: "Carte précédente",
   suivante: "Carte suivante",
@@ -341,6 +349,9 @@ const TYPES_CARTE = [
   ["grimoire", "Grimoire"],
 ];
 const NIVEAU_CARTE = { min: 1, max: 10 };
+// À la création : toujours 2 cartes de niveau 1 (choix d'Enguy : même si le
+// perso commence plus haut ; le MJ ajoutera les autres en correction).
+const CARTES_CREATION = { nombre: 2, niveau: 1 };
 const RAPPEL_CARTE = { min: 0, max: 5 };   // ⚠️ max provisoire
 
 // Listes "enfants" : chaque entrée pointe vers une entrée d'une autre liste.
@@ -997,6 +1008,36 @@ function choixValide(perso, c) {
   return entreesPour(perso, c).some((e) => e.id === valeur);
 }
 
+// --- Les cartes de domaine à la création ---
+// Les cartes proposées : celles des domaines de la classe choisie, au bon
+// niveau. .includes(x) = "Contains" sur un Array.
+function cartesProposees(perso) {
+  const classe = trouverEntree("classes", perso.classe);
+  if (!classe) return [];
+  return trierCartes(listes.cartes.filter((c) =>
+    classe.domaines.includes(c.domaine) && c.niveau === CARTES_CREATION.niveau));
+}
+
+// Parmi les ids stockés sur le perso, ceux qui sont encore valables.
+// Une carte a pu être retirée ou changer de niveau dans ☰ Listes entre-temps :
+// on compte toujours CECI, jamais perso.cartes.length directement.
+function cartesChoisies(perso) {
+  const proposees = cartesProposees(perso);
+  return perso.cartes.filter((id) => proposees.some((c) => c.id === id));
+}
+
+// Toucher une carte : choisie → on la rend ; sinon on l'ajoute s'il reste
+// de la place. On repart des cartes VALABLES : les vieux ids sont nettoyés.
+function basculerCarte(perso, id) {
+  const choisies = cartesChoisies(perso);
+  if (choisies.includes(id)) {
+    perso.cartes = choisies.filter((x) => x !== id);
+  } else if (choisies.length < CARTES_CREATION.nombre && cartesProposees(perso).some((c) => c.id === id)) {
+    perso.cartes = [...choisies, id];
+  }
+  sauvegarder();
+}
+
 // Ce qui manque pour valider un brouillon. Renvoie la liste des labels
 // manquants (tableau vide = tout est bon).
 function champsManquants(perso) {
@@ -1006,6 +1047,10 @@ function champsManquants(perso) {
   CHAMPS_LISTE.forEach((c) => {
     if (!choixValide(perso, c)) manquants.push(c.label);
   });
+  const nbCartes = cartesChoisies(perso).length;
+  if (nbCartes !== CARTES_CREATION.nombre) {
+    manquants.push(TEXTES.cartesManquantes(nbCartes, CARTES_CREATION.nombre));
+  }
   CHAMPS_DEFENSE.forEach((c) => {
     if (valeurDefense(perso, c.cle) === null) manquants.push(c.label);
   });
@@ -1243,14 +1288,17 @@ function sousClassesDe(classe) {
   `;
 }
 
-// Sous un domaine : ses cartes (décalées), triées par NIVEAU puis par nom,
-// + un bouton pour en ajouter. Même principe que sousClassesDe().
+// Des cartes triées par NIVEAU puis par nom (☰ Listes et création).
 // .sort avec 2 critères : si les niveaux diffèrent, a.niveau - b.niveau
 // (négatif = a d'abord) ; sinon (0, donc "faux") on compare les noms.
+function trierCartes(cartes) {
+  return [...cartes].sort((a, b) => a.niveau - b.niveau || nomEntree(a).localeCompare(nomEntree(b)));
+}
+
+// Sous un domaine : ses cartes (décalées) + un bouton pour en ajouter.
+// Même principe que sousClassesDe().
 function cartesDe(domaine) {
-  const cartes = listes.cartes
-    .filter((c) => c.domaine === domaine.id)
-    .sort((a, b) => a.niveau - b.niveau || nomEntree(a).localeCompare(nomEntree(b)));
+  const cartes = trierCartes(listes.cartes.filter((c) => c.domaine === domaine.id));
   return cartes.map((c) => ligneEntree("cartes", c, "sous-entree")).join("") + `
     <li class="sous-entree">
       <button class="petit-ajout" data-action="nouvelle-carte" data-domaine="${domaine.id}">${TEXTES.ajouterCarte}</button>
@@ -1700,12 +1748,45 @@ function caracsCreation(perso) {
   `;
 }
 
+// Création : les cartes proposées, à toucher pour choisir. Une carte est un
+// gros bouton : allumée si choisie, désactivée quand on a déjà le compte.
+// aria-pressed = "bouton enfoncé" ; le CSS s'en sert aussi pour l'allumer.
+function cartesCreation(perso) {
+  const max = CARTES_CREATION.nombre;
+  const choisies = cartesChoisies(perso);
+  const titre = `<h3>${TEXTES.cartesDomaine(choisies.length, max)}</h3>`;
+  const aide = (texte) => `${titre}<p class="aide">${texte}</p>`;
+
+  const classe = trouverEntree("classes", perso.classe);
+  if (!classe) return aide(TEXTES.choisirClasseDabord);
+  if (couleursClasse(classe).length === 0) return aide(TEXTES.classeSansDomaine);
+
+  const proposees = cartesProposees(perso);
+  const complet = choisies.length >= max;
+  const boutons = proposees.map((c) => {
+    const choisie = choisies.includes(c.id);
+    const domaine = trouverEntree("domaines", c.domaine);
+    return `
+      <button class="choix-carte" data-action="choisir-carte" data-id="${c.id}"
+        style="--d1:${couleurSure(domaine.couleur)}" aria-pressed="${choisie}" ${complet && !choisie ? "disabled" : ""}>
+        <strong>${choisie ? "✓ " : ""}${echapper(nomEntree(c))}</strong>
+        <span class="secondaire">${echapper(nomEntree(domaine))} · ${labelType(c.type)} · ${TEXTES.rappelCourt(c.rappel)}</span>
+        ${c.texte ? `<span class="texte-carte">${echapper(c.texte)}</span>` : ""}
+      </button>`;
+  }).join("");
+
+  return aide(proposees.length < max ? TEXTES.pasAssezDeCartes(proposees.length, max) : TEXTES.aideCartes(max))
+    + `<div class="choix-cartes">${boutons}</div>`;
+}
+
 function afficherCreation(perso) {
   return `
     <button class="retour" data-action="retour">${TEXTES.retour}</button>
     <h2>${TEXTES.titreCreation}</h2>
     <article class="fiche fiche-perso">
       ${identiteEdition(perso)}
+
+      ${cartesCreation(perso)}
 
       <h3>${TEXTES.caracteristiques}</h3>
       ${caracsCreation(perso)}
@@ -1918,6 +1999,9 @@ document.getElementById("app").addEventListener("click", (event) => {
       sauvegarder();
       break;
     }
+    case "choisir-carte":
+      basculerCarte(trouverPerso(persoOuvertId), bouton.dataset.id);
+      break;
     case "retour":
       caracOuverte = null;
       persoOuvertId = null;
@@ -2182,6 +2266,10 @@ document.getElementById("app").addEventListener("change", (event) => {
   CHAMPS_LISTE.forEach((c) => {
     if (c.parent === champ) perso[c.champ] = "";
   });
+  // Nouvelle classe en création → on ne garde que les cartes encore permises
+  // (celles d'un domaine commun aux 2 classes restent choisies).
+  // Pas en correction MJ : là, le MJ gérera les cartes à la main (étape 4).
+  if (champ === "classe" && !perso.cree) perso.cartes = cartesChoisies(perso);
   sauvegarder();
   rendre();
 });
