@@ -123,7 +123,12 @@ const TEXTES = {
   pasAssezDeCartes: (n, max) => `Il faut au moins ${max} cartes de niveau 1 dans les domaines de cette classe (il y en a ${n}) : ajoute-en dans ☰ Listes, sous le domaine.`,
   rappelCourt: (n) => `Rappel ${n}`,
 
-  compteurCapacite: (i, n) => `Capacité ${i} / ${n}`,
+  compteurCapacite: (i, n) => `Carte ${i} / ${n}`,
+  // Correction MJ : cartes de domaine
+  titreCartes: "Cartes de domaine",
+  aucuneCarte: "Aucune carte.",
+  ajouterUneCarte: "Ajouter une carte",
+  retirerCarte: (nom) => `Retirer la carte ${nom}`,
   precedente: "Carte précédente",
   suivante: "Carte suivante",
   aucuneCapacite: "Aucune capacité pour l'instant : ajoute-les dans ☰ Listes (✎ sur la classe, la sous-classe, l'ascendance ou la communauté).",
@@ -352,7 +357,7 @@ const NIVEAU_CARTE = { min: 1, max: 10 };
 // À la création : toujours 2 cartes de niveau 1 (choix d'Enguy : même si le
 // perso commence plus haut ; le MJ ajoutera les autres en correction).
 const CARTES_CREATION = { nombre: 2, niveau: 1 };
-const RAPPEL_CARTE = { min: 0, max: 5 };   // ⚠️ max provisoire
+const RAPPEL_CARTE = { min: 0, max: 5 };   // le SRD ne dépasse pas 4 : on garde 1 de marge
 
 // Listes "enfants" : chaque entrée pointe vers une entrée d'une autre liste.
 //   sous-classe → sa classe (champ "classe")   carte → son domaine (champ "domaine")
@@ -1038,6 +1043,20 @@ function basculerCarte(perso, id) {
   sauvegarder();
 }
 
+// Les cartes d'un perso TERMINÉ : id → entrée de la liste. Un id dont la
+// carte a été retirée de ☰ Listes donne undefined : .filter l'écarte.
+function cartesDuPerso(perso) {
+  return trierCartes(perso.cartes.map((id) => trouverEntree("cartes", id)).filter((c) => c));
+}
+
+function ajouterCartePerso(perso, id) {
+  if (!perso.cartes.includes(id)) perso.cartes.push(id);
+}
+
+function retirerCartePerso(perso, id) {
+  perso.cartes = perso.cartes.filter((x) => x !== id);
+}
+
 // Ce qui manque pour valider un brouillon. Renvoie la liste des labels
 // manquants (tableau vide = tout est bon).
 function champsManquants(perso) {
@@ -1555,6 +1574,29 @@ function defenseEdition(perso) {
   }).join("");
 }
 
+// Cartes de domaine, version ÉDITION (correction MJ) : la liste avec ✕, et un
+// menu pour en ajouter. Le MJ est libre : tous les domaines, tous les niveaux.
+// <optgroup> = un titre de groupe dans le menu déroulant.
+function cartesEdition(perso) {
+  const lignes = cartesDuPerso(perso).map((c) => `
+    <li class="entree">
+      <span><span class="secondaire">${TEXTES.niv(c.niveau)} · </span>${echapper(nomEntree(c))}</span>
+      <button data-action="mj-retirer-carte" data-id="${c.id}" aria-label="${echapper(TEXTES.retirerCarte(nomEntree(c)))}">✕</button>
+    </li>`).join("");
+  const groupes = trier(listes.domaines).map((d) => {
+    const options = trierCartes(listes.cartes.filter((c) => c.domaine === d.id && !perso.cartes.includes(c.id)))
+      .map((c) => `<option value="${c.id}">${TEXTES.niv(c.niveau)} · ${echapper(nomEntree(c))}</option>`).join("");
+    return options ? `<optgroup label="${echapper(nomEntree(d))}">${options}</optgroup>` : "";
+  }).join("");
+  return `
+    <ul class="entrees">${lignes || `<li class="vide">${TEXTES.aucuneCarte}</li>`}</ul>
+    ${groupes ? `
+      <label class="champ">${TEXTES.ajouterUneCarte}
+        <select data-ajout-carte><option value="">${TEXTES.choisir}</option>${groupes}</select>
+      </label>` : ""}
+  `;
+}
+
 // Écran FICHE : chaque bloc en lecture ou en édition selon modeEdition.
 function afficherPersonnage(perso) {
   // Brouillon → écran de création (tout est éditable, sans passer par ✎).
@@ -1570,6 +1612,8 @@ function afficherPersonnage(perso) {
     ${modeEdition ? `
       <article class="fiche fiche-perso">
         ${identiteEdition(perso)}
+        <h3>${TEXTES.titreCartes}</h3>
+        ${cartesEdition(perso)}
         <h3>${TEXTES.caracteristiques}</h3>
         ${caracsEdition(perso)}
         <h3>${TEXTES.ressources}</h3>
@@ -1588,8 +1632,22 @@ function afficherPersonnage(perso) {
 // Le perso ne STOCKE aucune capacité : on les retrouve via ses ids à chaque
 // affichage → corriger une capacité dans ☰ Listes corrige tous les persos.
 // flatMap = map, puis aplatit : [[a, b], [c]] → [a, b, c].
+// Les cartes de domaine passent EN PREMIER (choix d'Enguy : fiche → domaine →
+// classe → sous-classe → ascendance → communauté).
 function capacitesDuPerso(perso) {
-  return CHAMPS_LISTE.flatMap((c) => {
+  const deDomaine = cartesDuPerso(perso).map((c) => {
+    const domaine = trouverEntree("domaines", c.domaine);
+    return {
+      couleurs: domaine ? [couleurSure(domaine.couleur)] : [],
+      champ: "carte",
+      type: domaine ? nomEntree(domaine) : "?",
+      origine: labelType(c.type),
+      infos: `${TEXTES.niv(c.niveau)} · ${TEXTES.rappelCourt(c.rappel)}`,
+      nom: nomEntree(c),
+      texte: c.texte,
+    };
+  });
+  const autres = CHAMPS_LISTE.flatMap((c) => {
     const e = trouverEntree(c.liste, perso[c.champ]);
     if (!e) return [];   // pas choisi, texte libre ou entrée retirée
     // Couleurs du dégradé : celles des domaines de la classe du perso,
@@ -1606,6 +1664,7 @@ function capacitesDuPerso(perso) {
       texte: cap.texte,
     }));
   });
+  return [...deDomaine, ...autres];
 }
 
 // Les 2 couleurs du dégradé, passées au CSS par des variables --d1/--d2
@@ -1642,6 +1701,7 @@ function afficherDeck(perso) {
     <div class="carte-deck carte-capacite" data-type="${c.champ}" ${styleDomaines(c.couleurs)}>
       <div class="corps-capacite">
         <strong>${echapper(c.nom)}</strong>
+        ${c.infos ? `<span class="infos-carte">${c.infos}</span>` : ""}
         <p>${echapper(c.texte)}</p>
       </div>
       <span class="type-capacite">${echapper(c.type)} · ${echapper(c.origine)}</span>
@@ -1999,6 +2059,11 @@ document.getElementById("app").addEventListener("click", (event) => {
       sauvegarder();
       break;
     }
+    case "mj-retirer-carte":
+      // Pas de confirmation : "✕ Annuler" de la correction MJ remet tout.
+      retirerCartePerso(trouverPerso(persoOuvertId), bouton.dataset.id);
+      sauvegarder();
+      break;
     case "choisir-carte":
       basculerCarte(trouverPerso(persoOuvertId), bouton.dataset.id);
       break;
@@ -2248,6 +2313,15 @@ document.getElementById("app").addEventListener("input", (event) => {
 // Ici on PEUT rappeler rendre() : pas de clavier ouvert à fermer, et il
 // faut faire apparaître / disparaître le champ texte de "Other…".
 document.getElementById("app").addEventListener("change", (event) => {
+  // Correction MJ : menu "Ajouter une carte". L'attribut n'a pas de valeur :
+  // dataset vaut "" (donc "faux") → on teste !== undefined.
+  if (event.target.dataset.ajoutCarte !== undefined) {
+    if (event.target.value) ajouterCartePerso(trouverPerso(persoOuvertId), event.target.value);
+    sauvegarder();
+    rendre();
+    return;
+  }
+
   const champ = event.target.dataset.choix;
   if (!champ) return;   // ex. un champ texte qui perd le focus : pas pour nous
   const perso = trouverPerso(persoOuvertId);
