@@ -137,6 +137,76 @@ const TEXTES = {
   competenceValeur: (n) => `${n} dé${n > 1 ? "s" : ""} de dégâts`,
   aideNiveauCreation: "Au-dessus du niveau 1 : crée plutôt le perso niveau 1, puis fais-le monter.",
 
+  // Rangs de sous-classe (V0.7) — ⚠️ traductions maison
+  rang: "Rang",
+  rangsSousClasse: ["Base", "Spécialisation", "Maîtrise"],
+  rangSousClasse: "Rang de sous-classe",
+  aideRangs: "Un perso ne voit que les capacités des rangs qu'il a atteints : Base à la création, puis Spécialisation et Maîtrise en montant de niveau.",
+
+  // Coffre (V0.7) — ⚠️ traduction maison de "vault"
+  resumeCartes: (n, max, coffre) => `☰ Cartes : ${n} / ${max} actives` + (coffre > 0 ? ` · ${coffre} au coffre` : ""),
+  titreGestionCartes: "Cartes de domaine",
+  retourFiche: "← Fiche",
+  cartesActives: (n, max) => `Actives (${n} / ${max})`,
+  cartesCoffre: (n) => `Au coffre (${n})`,
+  aideCoffre: "Une carte au coffre ne compte pas en jeu. La ranger est gratuit. La rappeler est gratuit au début d'un repos ou juste après une montée de niveau ; sinon, il faut marquer du Stress.",
+  coffrePlein: (max) => `Déjà ${max} cartes actives : range-en une pour pouvoir en rappeler une autre.`,
+  versCoffre: "Ranger",
+  rappelGratuit: "Rappeler (gratuit)",
+  rappelStress: (n) => `Rappeler (${n} Stress)`,
+  pasAssezDeStress: "Pas assez de Stress libre pour payer ce rappel.",
+
+  // Montée de niveau (V0.7)
+  monter: (n) => `⬆ Monter au niveau ${n}`,
+  titreMontee: (nom, n) => `${nom} → niveau ${n}`,
+  gainsPalier: "Gains de palier",
+  gainCompetence: (a, b) => `Compétence : ${a} → ${b}`,
+  gainMarques: "Les caracs déjà augmentées peuvent l'être à nouveau.",
+  nouvelleExperience: "Nouvelle expérience (+2)",
+  nouvelleSansNom: "(nouvelle expérience)",
+  ameliorations: (n, max) => `Améliorations (${n} / ${max})`,
+  aideAmeliorations: "Deux choix, dans ce palier ou un palier précédent. Chaque case ne sert qu'une fois.",
+  palierN: (n, min, max) => `Palier ${n} (niveaux ${min} à ${max})`,
+  amCaracs: "+1 à deux caractéristiques",
+  amPv: "+1 emplacement de PV",
+  amStress: "+1 emplacement de Stress",
+  amExperiences: "+1 à deux expériences",
+  amCarte: (max) => `Une carte de domaine en plus (niveau ${max} max)`,
+  amEvasion: "+1 en Évasion",
+  amSousClasse: "Rang de sous-classe suivant",
+  amCompetence: "+1 en Compétence (prend les 2 choix)",
+  raisonCases: "plus de case libre",
+  raisonCaracs: "caracs déjà augmentées à ce palier",
+  raisonMax: "maximum atteint",
+  raisonExperiences: "il faut au moins 2 expériences",
+  raisonCartes: "aucune carte disponible dans ☰ Listes",
+  raisonEvasion: "Évasion pas encore saisie",
+  raisonDeuxChoix: "demande 2 choix libres",
+  tesChoix: "Tes choix",
+  choisirDeux: (n) => `Choisis-en deux (${n} / 2)`,
+  carteAChoisir: "Quelle carte ?",
+  seuilsMontee: "Seuils de dégâts",
+  seuilsPasSaisis: "Pas encore saisis : rien ne change. À remplir en correction MJ.",
+  seuilsAide: "+1 à chaque niveau. Si tu changes d'armure, ressaisis-les en correction MJ (armure + niveau).",
+  nouvelleCarte: (n) => `Nouvelle carte de domaine (niveau ${n} max)`,
+  plusTard: "Plus tard (à ajouter en correction MJ)",
+  echange: "Échanger une carte (facultatif)",
+  aideEchange: "Rendre une carte pour en prendre une autre, de niveau égal ou inférieur.",
+  carteRendue: "Carte rendue",
+  cartePrise: "Carte prise à la place",
+  aucunEchange: "— Pas d'échange —",
+  versLeCoffre: (max) => `Au-delà de ${max} cartes actives, les nouvelles vont au coffre. Tu pourras échanger juste après, avec le bouton « Cartes » de la fiche.`,
+  validerMontee: (n) => `✓ Passer au niveau ${n}`,
+  confirmerAbandonMontee: "Abandonner cette montée de niveau ? Les choix seront perdus.",
+  manqueExperience: "le nom de la nouvelle expérience",
+  manqueAmeliorations: (n, max) => `les améliorations (${n} / ${max})`,
+  manqueDetail: (label) => `le détail de « ${label} »`,
+  manqueCarte: "la nouvelle carte de domaine",
+  manqueEchange: "la carte prise en échange",
+  annulerMontee: (n) => `↶ Annuler le passage au niveau ${n}`,
+  confirmerAnnulerMontee: (n) => `Revenir au niveau ${n} ? Caracs, max, défense, Compétence, expériences et cartes reprennent leurs valeurs d'avant la montée, y compris ce que tu as corrigé à la main depuis.`,
+  monteeIllisible: "Impossible d'annuler : les valeurs d'avant la montée sont illisibles.",
+
   // Correction MJ : cartes de domaine
   titreCartes: "Cartes de domaine",
   aucuneCarte: "Aucune carte.",
@@ -224,6 +294,9 @@ const personnagesParDefaut = [
     defense: defenseVide(),   // oubli corrigé en V0.5 (voir RECAP)
     experiences: [],
     competence: 1,
+    coffre: [],
+    rangSousClasse: 1,
+    montees: [],
   },
   {
     id: "perso-2",
@@ -244,6 +317,9 @@ const personnagesParDefaut = [
     defense: defenseVide(),   // oubli corrigé en V0.5 (voir RECAP)
     experiences: [],
     competence: 1,
+    coffre: [],
+    rangSousClasse: 1,
+    montees: [],
   },
 ];
 
@@ -323,11 +399,14 @@ const ANCIENNE_CLE = "dhc-personnage";         // ancien slot : un seul perso (v
 //   v9 : + liste cartes (cartes de domaine : domaine, niveau, type, rappel,
 //        texte) ; chaque perso reçoit cartes: [] (ids de ses cartes, étape 2)
 //   v10 : chaque perso reçoit experiences: [{ nom, bonus }] et competence
-const VERSION_DONNEES = 10;
+//   v11 : montée de niveau. Chaque perso reçoit coffre: [] (ids des cartes
+//        rangées), rangSousClasse: 1 et montees: [] (historique, voir plus bas) ;
+//        chaque capacité de SOUS-CLASSE reçoit rang: 1, 2 ou 3
+const VERSION_DONNEES = 11;
 
 // Version de l'APP (affichée dans "À propos"). À ne pas confondre avec
 // VERSION_DONNEES, qui ne change que quand la forme des données change.
-const VERSION_APP = "0.6-dev";
+const VERSION_APP = "0.7-dev";
 
 // Numéro de BUILD = le N de "app.js?v=N" dans index.html. On le LIT
 // plutôt que de le recopier : une seule source de vérité, impossible
@@ -508,6 +587,19 @@ function migrer(donnees) {
     });
     donnees.version = 10;
   }
+  if (donnees.version === 10) {
+    // 10 → 11 : tout au rang 1 (Base) → rien ne disparaît des fiches ; au MJ
+    // de dire dans ☰ Listes quelles capacités sont de rang 2 ou 3.
+    donnees.listes.sousClasses.forEach((e) => {
+      e.capacites.forEach((c) => { c.rang = 1; });
+    });
+    donnees.personnages.forEach((p) => {
+      p.coffre = [];
+      p.rangSousClasse = 1;
+      p.montees = [];
+    });
+    donnees.version = 11;
+  }
 
   if (donnees.version !== VERSION_DONNEES) {
     // Version inconnue (ex. sauvegarde faite par une version PLUS RÉCENTE de l'app).
@@ -542,7 +634,8 @@ function listesValides(l) {
   return typeof l === "object" && l !== null
     && Object.keys(LISTES_VIDES).every((cle) => Array.isArray(l[cle]) && l[cle].every(entreeOk))
     // Une sous-classe doit dire à quelle classe elle appartient.
-    && l.sousClasses.every((e) => typeof e.classe === "string")
+    && l.sousClasses.every((e) => typeof e.classe === "string"
+      && e.capacites.every((c) => [1, 2, 3].includes(c.rang)))
     // Un domaine a une couleur valide ; une classe, une liste d'ids de domaines.
     && l.domaines.every((e) => typeof e.couleur === "string" && RE_COULEUR.test(e.couleur))
     && l.classes.every((e) => Array.isArray(e.domaines) && e.domaines.every((d) => typeof d === "string"))
@@ -602,6 +695,13 @@ function persoValide(p) {
     && Array.isArray(p.experiences)
     && p.experiences.every((x) => estObjet(x) && typeof x.nom === "string" && Number.isInteger(x.bonus))
     && Number.isInteger(p.competence)
+    && Array.isArray(p.coffre) && p.coffre.every((id) => typeof id === "string")
+    && [1, 2, 3].includes(p.rangSousClasse)
+    && Array.isArray(p.montees)
+    && p.montees.every((m) => estObjet(m) && Number.isInteger(m.niveau) && estObjet(m.avant)
+      && Array.isArray(m.ameliorations)
+      && m.ameliorations.every((a) => estObjet(a) && typeof a.type === "string" && Number.isInteger(a.palier)
+        && (a.caracs === undefined || Array.isArray(a.caracs))))
     && estObjet(p.caracs)
     // Une carac = { base, modif }. base null est permis seulement pour un
     // brouillon (= valeur pas encore placée à la création).
@@ -698,6 +798,10 @@ let ecran = null;
 // Rien ne touche la vraie liste avant "✓ Enregistrer". État d'interface.
 let entreeEditee = null;
 
+// Montée de niveau en cours (écran "montee"), ou null. C'est un BROUILLON :
+// le perso n'est pas touché avant "✓ Passer au niveau N". Forme : ouvrirMontee().
+let montee = null;
+
 // Quelle carte du deck est affichée (0 = la première). État d'interface,
 // gardé à part car rendre() redessine toute la fiche à chaque +/− :
 // sans ça, le deck reviendrait à la 1re carte à chaque clic sur les PV.
@@ -783,7 +887,8 @@ function brouillonModifie() {
 // Renvoie le tableau propre, ou null si une capacité a un texte sans nom.
 function capacitesPropres(capacites) {
   const propres = capacites
-    .map((c) => ({ nom: c.nom.trim(), texte: c.texte.trim() }))
+    // rang : seulement pour les sous-classes. Le <select> donne du texte → Number.
+    .map((c) => ({ nom: c.nom.trim(), texte: c.texte.trim(), ...(c.rang ? { rang: Number(c.rang) } : {}) }))
     .filter((c) => c.nom || c.texte);
   if (propres.some((c) => !c.nom)) {
     alert(TEXTES.capaciteSansNom);
@@ -843,6 +948,9 @@ function nouveauPerso() {
     defense: defenseVide(),
     experiences: experiencesDepart(),
     competence: 1,      // recalculée depuis le niveau à la validation
+    coffre: [],         // ids des cartes rangées (toujours AUSSI dans cartes)
+    rangSousClasse: 1,
+    montees: [],        // historique des montées de niveau
   };
 }
 
@@ -1101,12 +1209,47 @@ function cartesDuPerso(perso) {
   return trierCartes(perso.cartes.map((id) => trouverEntree("cartes", id)).filter((c) => c));
 }
 
+// LE COFFRE. perso.cartes = TOUTES ses cartes ; perso.coffre = celles qui
+// sont rangées. "Active" n'est pas stocké : c'est "dans cartes, pas dans coffre".
+const ACTIVES_MAX = 5;   // vérifié SRD
+function cartesActives(perso) {
+  return cartesDuPerso(perso).filter((c) => !perso.coffre.includes(c.id));
+}
+function cartesAuCoffre(perso) {
+  return cartesDuPerso(perso).filter((c) => perso.coffre.includes(c.id));
+}
+
+// Une carte ajoutée quand il y en a déjà 5 actives va directement au coffre.
 function ajouterCartePerso(perso, id) {
-  if (!perso.cartes.includes(id)) perso.cartes.push(id);
+  if (perso.cartes.includes(id)) return;
+  if (cartesActives(perso).length >= ACTIVES_MAX) perso.coffre.push(id);
+  perso.cartes.push(id);
 }
 
 function retirerCartePerso(perso, id) {
   perso.cartes = perso.cartes.filter((x) => x !== id);
+  perso.coffre = perso.coffre.filter((x) => x !== id);
+}
+
+function rangerCarte(perso, id) {
+  if (!perso.coffre.includes(id)) perso.coffre.push(id);
+  sauvegarder();
+}
+
+// Rappeler une carte du coffre. payer = marquer son coût en Stress.
+function rappelerCarte(perso, id, payer) {
+  const carte = trouverEntree("cartes", id);
+  if (!carte || cartesActives(perso).length >= ACTIVES_MAX) return;
+  if (payer) {
+    const stress = perso.ressources.stress;
+    if (stress.actuel + carte.rappel > stress.max) {
+      alert(TEXTES.pasAssezDeStress);
+      return;
+    }
+    stress.actuel += carte.rappel;
+  }
+  perso.coffre = perso.coffre.filter((x) => x !== id);
+  sauvegarder();
 }
 
 // Ce qui manque pour valider un brouillon. Renvoie la liste des labels
@@ -1282,6 +1425,13 @@ function afficherEditionEntree() {
       <label class="champ">${TEXTES.nomCapacite}
         <input type="text" data-cap-champ="nom" data-index="${i}" value="${echapper(c.nom)}">
       </label>
+      ${cle === "sousClasses" ? `
+        <label class="champ">${TEXTES.rang}
+          <select data-cap-champ="rang" data-index="${i}">
+            ${TEXTES.rangsSousClasse.map((nom, j) =>
+              `<option value="${j + 1}" ${Number(c.rang) === j + 1 ? "selected" : ""}>${nom}</option>`).join("")}
+          </select>
+        </label>` : ""}
       <label class="champ">${TEXTES.texteCapacite}
         <textarea rows="5" data-cap-champ="texte" data-index="${i}">${echapper(c.texte)}</textarea>
       </label>
@@ -1306,6 +1456,7 @@ function afficherEditionEntree() {
       ` : cle === "cartes" ? champsCarte(b) : `
         ${cle === "classes" ? choixDomaines(b) : ""}
         <h3>${TEXTES.capacites}</h3>
+        ${cle === "sousClasses" ? `<p class="aide">${TEXTES.aideRangs}</p>` : ""}
         ${blocsCapacites}
         <button class="petit-ajout" data-action="ajouter-capacite">${TEXTES.ajouterCapacite}</button>
       `}
@@ -1712,6 +1863,7 @@ function afficherPersonnage(perso) {
     ${modeEdition ? `
       <article class="fiche fiche-perso">
         ${identiteEdition(perso)}
+        ${ligneReglage("rang-sous-classe", "rang", TEXTES.rangSousClasse, TEXTES.rangsSousClasse[perso.rangSousClasse - 1])}
         <h3>${TEXTES.titreCartes}</h3>
         ${cartesEdition(perso)}
         <h3>${TEXTES.caracteristiques}</h3>
@@ -1726,6 +1878,7 @@ function afficherPersonnage(perso) {
         ${experiencesEdition(perso)}
       </article>
     ` : afficherDeck(perso)}
+    ${modeEdition && derniereMontee(perso) ? `<button class="ajouter" data-action="annuler-montee">${TEXTES.annulerMontee(perso.niveau)}</button>` : ""}
     ${modeEdition ? `<button class="ajouter" data-action="dupliquer">${TEXTES.dupliquer}</button>` : ""}
     ${modeEdition ? `<button class="supprimer" data-action="supprimer">${TEXTES.supprimer}</button>` : ""}
   `;
@@ -1739,7 +1892,7 @@ function afficherPersonnage(perso) {
 // Les cartes de domaine passent EN PREMIER (choix d'Enguy : fiche → domaine →
 // classe → sous-classe → ascendance → communauté).
 function capacitesDuPerso(perso) {
-  const deDomaine = cartesDuPerso(perso).map((c) => {
+  const deDomaine = cartesActives(perso).map((c) => {
     const domaine = trouverEntree("domaines", c.domaine);
     return {
       couleurs: domaine ? [couleurSure(domaine.couleur)] : [],
@@ -1759,11 +1912,16 @@ function capacitesDuPerso(perso) {
     const couleurs = c.champ === "classe" || c.champ === "sousClasse"
       ? couleursClasse(trouverEntree("classes", perso.classe))
       : [];
-    return e.capacites.map((cap) => ({
+    // Sous-classe : seulement les rangs atteints (Base, Spécialisation, Maîtrise).
+    const capacites = c.champ === "sousClasse"
+      ? e.capacites.filter((cap) => cap.rang <= perso.rangSousClasse)
+      : e.capacites;
+    return capacites.map((cap) => ({
       couleurs: couleurs,
       champ: c.champ,         // "classe", "sousClasse"... (pour la couleur)
       type: c.label,          // "Classe", "Ascendance"...
-      origine: nomEntree(e),  // "Gardien", "Orc"...
+      origine: nomEntree(e)   // "Gardien", "Orc"...
+        + (cap.rang > 1 ? ` · ${TEXTES.rangsSousClasse[cap.rang - 1]}` : ""),
       nom: cap.nom,
       texte: cap.texte,
     }));
@@ -1801,6 +1959,8 @@ function afficherDeck(perso) {
       ${competenceLecture(perso)}
       <h3>${TEXTES.experiences}</h3>
       ${experiencesLecture(perso)}
+      ${perso.cartes.length > 0 ? `<button class="retour plein" data-action="gerer-cartes">${TEXTES.resumeCartes(cartesActives(perso).length, ACTIVES_MAX, cartesAuCoffre(perso).length)}</button>` : ""}
+      ${perso.niveau < BORNES.niveau.max ? `<button class="retour plein" data-action="ouvrir-montee">${TEXTES.monter(perso.niveau + 1)}</button>` : ""}
       ${caps.length === 0 ? `<p class="aide">${TEXTES.aucuneCapacite}</p>` : ""}
     </article>
   `;
@@ -2029,6 +2189,495 @@ function modifierMax(perso, cle, delta) {
   sauvegarder();
 }
 
+// --- 3a. LA MONTÉE DE NIVEAU (V0.7) --------------------------
+// Règles vérifiées dans le SRD 2.0 et sur la fiche officielle :
+//   1. gains de palier aux niveaux 2, 5 et 8 ;
+//   2. deux améliorations (cases limitées par palier) ;
+//   3. seuils de dégâts +1 ;
+//   4. une carte de domaine (niveau ≤ perso) + un échange facultatif.
+// Le multiclassage n'est pas géré (choix d'Enguy).
+
+// Les paliers : [numéro, niveau min, niveau max].
+const PALIERS = [[2, 2, 4], [3, 5, 7], [4, 8, 10]];
+
+// Les améliorations = une petite Data Table. Ajouter une ligne ici suffit
+// à l'afficher ; seuls ses EFFETS sont écrits plus bas (appliquerMontee).
+//   cases = combien de fois par palier   cout = nombre de choix utilisés
+//   depuis = premier palier qui la propose
+const AMELIORATIONS = [
+  { type: "caracs", label: () => TEXTES.amCaracs, cases: 3, cout: 1, depuis: 2 },
+  { type: "pv", label: () => TEXTES.amPv, cases: 2, cout: 1, depuis: 2 },
+  { type: "stress", label: () => TEXTES.amStress, cases: 2, cout: 1, depuis: 2 },
+  { type: "experiences", label: () => TEXTES.amExperiences, cases: 1, cout: 1, depuis: 2 },
+  { type: "carte", label: (max) => TEXTES.amCarte(max), cases: 1, cout: 1, depuis: 2 },
+  { type: "evasion", label: () => TEXTES.amEvasion, cases: 1, cout: 1, depuis: 2 },
+  { type: "sousClasse", label: () => TEXTES.amSousClasse, cases: 1, cout: 1, depuis: 3 },
+  { type: "competence", label: () => TEXTES.amCompetence, cases: 1, cout: 2, depuis: 3 },
+];
+const CHOIX_PAR_NIVEAU = 2;
+const EMPLACEMENTS_MAX = 12;      // PV et Stress (vérifié SRD)
+const PLUS_TARD = "__plus-tard__";
+
+function palierDuNiveau(n) {
+  const p = PALIERS.find(([, min, max]) => n >= min && n <= max);
+  return p ? p[0] : 1;
+}
+function niveauMaxPalier(palier) {
+  return PALIERS.find(([p]) => p === palier)[2];
+}
+// Ce niveau ouvre-t-il un palier ? (2, 5, 8)
+function ouvrePalier(n) {
+  return PALIERS.some(([, min]) => min === n);
+}
+
+// L'HISTORIQUE : perso.montees = [{ niveau, ameliorations, avant }].
+// Les cases cochées et les caracs marquées ne sont PAS stockées : on les
+// RECALCULE depuis l'historique (une seule source de vérité, comme reserve()).
+// Le filtre sur le niveau : si le MJ a baissé le niveau à la main, les
+// montées au-dessus ne comptent plus.
+function monteesComptees(perso) {
+  return perso.montees.filter((m) => m.niveau < montee.niveau);
+}
+function casesPrises(perso, palier, type) {
+  return monteesComptees(perso)
+    .flatMap((m) => m.ameliorations)
+    .filter((a) => a.palier === palier && a.type === type).length;
+}
+// Caracs déjà augmentées dans le palier EN COURS (effacées au palier suivant).
+function caracsMarquees(perso) {
+  return monteesComptees(perso)
+    .filter((m) => palierDuNiveau(m.niveau) === palierDuNiveau(montee.niveau))
+    .flatMap((m) => m.ameliorations)
+    .flatMap((a) => a.caracs || []);
+}
+
+function ouvrirMontee(perso) {
+  montee = {
+    niveau: perso.niveau + 1,
+    experience: "",   // nom de la nouvelle expérience (niveaux 2, 5, 8)
+    choix: [],        // [{ palier, type, caracs: [], experiences: [], carte: "" }]
+    carte: "",        // la carte du niveau (id, ou PLUS_TARD)
+    rendue: "",       // échange : carte rendue…
+    prise: "",        // …et carte prise à la place
+  };
+}
+
+function monteeCommencee() {
+  return montee.experience.trim() !== "" || montee.choix.length > 0
+    || montee.carte !== "" || montee.rendue !== "";
+}
+
+// Combien de choix sont déjà utilisés ? reduce = une boucle qui accumule
+// un total (= ForEach + variable "somme").
+function choixUtilises() {
+  return montee.choix.reduce((somme, c) => somme + infoAmelioration(c.type).cout, 0);
+}
+function infoAmelioration(type) {
+  return AMELIORATIONS.find((a) => a.type === type);
+}
+function nbChoisis(type, palier) {
+  return montee.choix.filter((c) => c.type === type && (palier === undefined || c.palier === palier)).length;
+}
+
+// Les expériences disponibles : les siennes + celle gagnée maintenant (les
+// gains de palier passent AVANT les améliorations, donc elle compte).
+function experiencesMontee(perso) {
+  const siennes = perso.experiences.map((x) => x.nom);
+  return ouvrePalier(montee.niveau) ? [...siennes, montee.experience.trim() || TEXTES.nouvelleSansNom] : siennes;
+}
+
+// Les cartes qu'on peut prendre : domaines de la classe, niveau limité, pas
+// déjà possédées ni choisies ailleurs sur cet écran (sauf = la valeur du
+// menu qu'on est en train de remplir : elle doit rester dans SA liste).
+function cartesPrenables(perso, niveauMax, sauf) {
+  const classe = trouverEntree("classes", perso.classe);
+  if (!classe) return [];
+  const ailleurs = [montee.carte, montee.prise, ...montee.choix.map((c) => c.carte)].filter((id) => id && id !== sauf);
+  return trierCartes(listes.cartes.filter((c) =>
+    classe.domaines.includes(c.domaine)
+    && c.niveau <= niveauMax
+    && !perso.cartes.includes(c.id)
+    && !ailleurs.includes(c.id)));
+}
+
+// Pourquoi ne peut-on pas prendre cette amélioration ? "" = on peut.
+function raisonRefus(perso, palier, a) {
+  if (casesPrises(perso, palier, a.type) + nbChoisis(a.type, palier) >= a.cases) return TEXTES.raisonCases;
+  const n = nbChoisis(a.type);   // déjà pris dans CETTE montée, tous paliers
+  switch (a.type) {
+    case "caracs":
+      // Chaque prise réserve 2 caracs non marquées.
+      if (CARACS.length - caracsMarquees(perso).length - 2 * n < 2) return TEXTES.raisonCaracs;
+      break;
+    case "pv":
+    case "stress":
+      if (perso.ressources[a.type].max + n >= EMPLACEMENTS_MAX) return TEXTES.raisonMax;
+      break;
+    case "experiences":
+      if (experiencesMontee(perso).length < 2) return TEXTES.raisonExperiences;
+      break;
+    case "carte":
+      if (cartesPrenables(perso, Math.min(montee.niveau, niveauMaxPalier(palier))).length === 0) return TEXTES.raisonCartes;
+      break;
+    case "evasion":
+      if (perso.defense.evasion === null) return TEXTES.raisonEvasion;
+      break;
+    case "sousClasse":
+      if (perso.rangSousClasse + n >= 3) return TEXTES.raisonMax;
+      break;
+    case "competence":
+      if (competenceApresPalier(perso) + n >= BORNES.competence.max) return TEXTES.raisonMax;
+      break;
+  }
+  if (choixUtilises() + a.cout > CHOIX_PAR_NIVEAU) {
+    // Compte déjà atteint : grisé sans explication (le compteur le dit).
+    return choixUtilises() < CHOIX_PAR_NIVEAU ? TEXTES.raisonDeuxChoix : " ";
+  }
+  return "";
+}
+
+function competenceApresPalier(perso) {
+  return Math.min(BORNES.competence.max, perso.competence + (ouvrePalier(montee.niveau) ? 1 : 0));
+}
+
+function choisirAmelioration(perso, palier, type) {
+  if (raisonRefus(perso, palier, infoAmelioration(type)) !== "") return;
+  montee.choix.push({ palier: palier, type: type, caracs: [], experiences: [], carte: "" });
+}
+
+// Toucher une carac / une expérience dans le détail d'un choix (2 max).
+function basculerDetail(index, valeur) {
+  const c = montee.choix[index];
+  const liste = c.type === "caracs" ? c.caracs : c.experiences;
+  // Une carac est une clé ("agility"), une expérience un index (nombre).
+  const v = c.type === "caracs" ? valeur : Number(valeur);
+  const i = liste.indexOf(v);
+  if (i !== -1) liste.splice(i, 1);
+  else if (liste.length < 2) liste.push(v);
+}
+
+// Un menu de carte a changé. role = "carte", "rendue", "prise" ou "choix".
+function choisirCarteMontee(role, index, valeur) {
+  if (role === "choix") {
+    montee.choix[Number(index)].carte = valeur;
+    return;
+  }
+  montee[role] = valeur;
+  if (role === "rendue") montee.prise = "";   // le niveau max de l'échange a changé
+}
+
+function manquantsMontee(perso) {
+  const manquants = [];
+  if (ouvrePalier(montee.niveau) && !montee.experience.trim()) manquants.push(TEXTES.manqueExperience);
+  if (choixUtilises() !== CHOIX_PAR_NIVEAU) {
+    manquants.push(TEXTES.manqueAmeliorations(choixUtilises(), CHOIX_PAR_NIVEAU));
+  }
+  montee.choix.forEach((c) => {
+    const complet = c.type === "caracs" ? c.caracs.length === 2
+      : c.type === "experiences" ? c.experiences.length === 2
+      : c.type === "carte" ? c.carte !== ""
+      : true;
+    if (!complet) manquants.push(TEXTES.manqueDetail(infoAmelioration(c.type).label(niveauMaxPalier(c.palier))));
+  });
+  if (montee.carte === "") manquants.push(TEXTES.manqueCarte);
+  if (montee.rendue !== "" && montee.prise === "") manquants.push(TEXTES.manqueEchange);
+  return manquants;
+}
+
+// Une "photo" de tout ce que la montée peut changer, pour l'annuler plus tard.
+// (Pas les PV/Stress actuels ni les modificateurs : eux bougent en jeu.)
+function photoAvantMontee(perso) {
+  const bases = {};
+  CARACS.forEach(([cle]) => { bases[cle] = perso.caracs[cle].base; });
+  return structuredClone({
+    niveau: perso.niveau,
+    bases: bases,
+    pvMax: perso.ressources.pv.max,
+    stressMax: perso.ressources.stress.max,
+    evasion: perso.defense.evasion,
+    seuilMajeur: perso.defense.seuilMajeur,
+    seuilGrave: perso.defense.seuilGrave,
+    experiences: perso.experiences,
+    competence: perso.competence,
+    cartes: perso.cartes,
+    coffre: perso.coffre,
+    rangSousClasse: perso.rangSousClasse,
+  });
+}
+
+// APPLIQUER : le seul endroit où la montée modifie le perso.
+function appliquerMontee(perso) {
+  const avant = photoAvantMontee(perso);
+
+  // 1. Gains de palier
+  if (ouvrePalier(montee.niveau)) {
+    perso.experiences.push({ nom: montee.experience.trim(), bonus: 2 });
+    perso.competence = competenceApresPalier(perso);
+  }
+
+  // 2. Améliorations
+  montee.choix.forEach((c) => {
+    switch (c.type) {
+      case "caracs":
+        c.caracs.forEach((cle) => { perso.caracs[cle].base += 1; });
+        break;
+      case "pv":
+        // PV actuel = PV restants : le nouvel emplacement arrive vide de dégâts.
+        perso.ressources.pv.max += 1;
+        perso.ressources.pv.actuel += 1;
+        break;
+      case "stress":
+        perso.ressources.stress.max += 1;   // actuel = Stress marqué : ne bouge pas
+        break;
+      case "experiences":
+        c.experiences.forEach((i) => { perso.experiences[i].bonus += 1; });
+        break;
+      case "carte":
+        ajouterCartePerso(perso, c.carte);
+        break;
+      case "evasion":
+        perso.defense.evasion += 1;
+        break;
+      case "sousClasse":
+        perso.rangSousClasse += 1;
+        break;
+      case "competence":
+        perso.competence += 1;
+        break;
+    }
+  });
+
+  // 3. Seuils de dégâts (null = pas saisi → on n'invente rien)
+  const d = perso.defense;
+  if (d.seuilMajeur !== null) d.seuilMajeur += 1;
+  if (d.seuilGrave !== null) d.seuilGrave += 1;
+
+  // 4. Carte du niveau, puis échange. La carte prise garde la place de
+  // l'ancienne (active ou au coffre).
+  if (montee.carte !== PLUS_TARD) ajouterCartePerso(perso, montee.carte);
+  if (montee.rendue) {
+    const remplacer = (id) => (id === montee.rendue ? montee.prise : id);
+    perso.cartes = perso.cartes.map(remplacer);
+    perso.coffre = perso.coffre.map(remplacer);
+  }
+
+  perso.niveau = montee.niveau;
+  // Historique : on ne garde que l'utile. Les montées "au-dessus" (niveau
+  // baissé à la main puis remonté) sont remplacées par celle-ci.
+  perso.montees = [...monteesComptees(perso), {
+    niveau: montee.niveau,
+    ameliorations: montee.choix.map((c) => ({
+      palier: c.palier,
+      type: c.type,
+      ...(c.type === "caracs" ? { caracs: [...c.caracs] } : {}),
+    })),
+    avant: avant,
+  }];
+  sauvegarder();
+}
+
+// La dernière montée, si elle correspond bien au niveau actuel.
+function derniereMontee(perso) {
+  const m = perso.montees[perso.montees.length - 1];
+  return m && m.niveau === perso.niveau ? m : null;
+}
+
+// ANNULER la dernière montée : on remet la photo. Renvoie false si rien n'a
+// changé. On travaille sur une copie, validée avant de remplacer le perso
+// (la photo peut venir d'un fichier importé et abîmé).
+function annulerMontee(perso) {
+  const m = derniereMontee(perso);
+  if (!m || !confirm(TEXTES.confirmerAnnulerMontee(m.niveau - 1))) return false;
+  const a = structuredClone(m.avant);
+  const copie = structuredClone(perso);
+  try {
+    copie.niveau = a.niveau;
+    CARACS.forEach(([cle]) => { copie.caracs[cle].base = a.bases[cle]; });
+    // Emplacement de PV en moins : on retire aussi le PV reçu avec.
+    const pv = copie.ressources.pv;
+    pv.actuel = borner(pv.actuel - Math.max(0, pv.max - a.pvMax), 0, a.pvMax);
+    pv.max = a.pvMax;
+    const stress = copie.ressources.stress;
+    stress.max = a.stressMax;
+    stress.actuel = Math.min(stress.actuel, stress.max);
+    ["evasion", "seuilMajeur", "seuilGrave"].forEach((cle) => { copie.defense[cle] = a[cle]; });
+    ["experiences", "competence", "cartes", "coffre", "rangSousClasse"].forEach((cle) => { copie[cle] = a[cle]; });
+    copie.montees.pop();   // pop = retire le dernier élément
+  } catch (erreur) {
+    alert(TEXTES.monteeIllisible);
+    return false;
+  }
+  if (!persoValide(copie)) {
+    alert(TEXTES.monteeIllisible);
+    return false;
+  }
+  personnages[personnages.findIndex((p) => p.id === perso.id)] = copie;
+  sauvegarder();
+  return true;
+}
+
+// --- Affichage de la montée ---
+
+// Un menu de cartes + l'aperçu du texte de la carte choisie.
+function menuCarte(role, index, valeur, cartes, premiere, plusTard) {
+  const options = cartes.map((c) =>
+    `<option value="${c.id}" ${c.id === valeur ? "selected" : ""}>${TEXTES.niv(c.niveau)} · ${echapper(nomEntree(c))}</option>`
+  ).join("");
+  const choisie = trouverEntree("cartes", valeur);
+  const domaine = choisie && trouverEntree("domaines", choisie.domaine);
+  return `
+      <select data-montee="${role}" data-index="${index}">
+        <option value="">${premiere}</option>
+        ${options}
+        ${plusTard ? `<option value="${PLUS_TARD}" ${valeur === PLUS_TARD ? "selected" : ""}>${TEXTES.plusTard}</option>` : ""}
+      </select>
+    </label>
+    ${choisie ? `
+      <div class="apercu-carte" style="--d1:${couleurSure(domaine && domaine.couleur)}"><span class="secondaire">${domaine ? echapper(nomEntree(domaine)) : "?"} · ${labelType(choisie.type)} · ${TEXTES.rappelCourt(choisie.rappel)}</span>
+${echapper(choisie.texte)}</div>` : ""}
+  `;
+}
+
+// La liste des améliorations d'un palier. ■ = case déjà utilisée,
+// ✓ = prise maintenant, □ = libre.
+function blocPalier(perso, [palier, min, max]) {
+  const lignes = AMELIORATIONS.filter((a) => palier >= a.depuis).map((a) => {
+    const prises = casesPrises(perso, palier, a.type);
+    const maintenant = nbChoisis(a.type, palier);
+    const cases = "■".repeat(prises) + "✓".repeat(maintenant) + "□".repeat(Math.max(0, a.cases - prises - maintenant));
+    const raison = raisonRefus(perso, palier, a);
+    // Pas de raison affichée sur une ligne qu'on vient de prendre.
+    const texteRaison = maintenant > 0 ? "" : raison.trim();
+    return `
+      <button class="amelioration ${maintenant > 0 ? "prise" : ""}" data-action="choisir-amelioration"
+        data-palier="${palier}" data-type="${a.type}" ${raison ? "disabled" : ""}>
+        <span class="cases-am" aria-hidden="true">${cases}</span>
+        <span>${a.label(Math.min(montee.niveau, niveauMaxPalier(palier)))}${texteRaison ? `<span class="raison">${texteRaison}</span>` : ""}</span>
+      </button>`;
+  }).join("");
+  return `<h4>${TEXTES.palierN(palier, min, max)}</h4>${lignes}`;
+}
+
+// Le détail d'un choix : 2 caracs, 2 expériences, une carte… ou rien.
+function detailChoix(perso, c, index) {
+  const puce = (valeur, label, prise, bloquee) => `
+    <button class="puce" data-action="detail-amelioration" data-index="${index}" data-valeur="${valeur}"
+      aria-pressed="${prise}" ${bloquee && !prise ? "disabled" : ""}>${label}</button>`;
+  const titre = infoAmelioration(c.type).label(Math.min(montee.niveau, niveauMaxPalier(c.palier)));
+
+  let corps = "";
+  if (c.type === "caracs") {
+    // Interdites : déjà marquées, ou prises par l'AUTRE choix de caracs.
+    const interdites = [...caracsMarquees(perso),
+      ...montee.choix.filter((x) => x !== c).flatMap((x) => x.caracs)];
+    corps = `<p class="aide">${TEXTES.choisirDeux(c.caracs.length)}</p><div class="puces">` + CARACS.map(([cle, label]) => {
+      const base = perso.caracs[cle].base;
+      return puce(cle, `${label} ${signe(base)}${c.caracs.includes(cle) ? ` → ${signe(base + 1)}` : ""}`,
+        c.caracs.includes(cle), interdites.includes(cle) || c.caracs.length >= 2);
+    }).join("") + "</div>";
+  } else if (c.type === "experiences") {
+    corps = `<p class="aide">${TEXTES.choisirDeux(c.experiences.length)}</p><div class="puces">` + experiencesMontee(perso)
+      .map((nom, i) => puce(i, echapper(nom), c.experiences.includes(i), c.experiences.length >= 2)).join("") + "</div>";
+  } else if (c.type === "carte") {
+    const max = Math.min(montee.niveau, niveauMaxPalier(c.palier));
+    corps = `<label class="champ">${TEXTES.carteAChoisir}` + menuCarte("choix", index, c.carte, cartesPrenables(perso, max, c.carte), TEXTES.choisir, false);
+  } else if (c.type === "sousClasse") {
+    // Avec 2 rangs pris d'un coup, chacun affiche le sien.
+    const avant = montee.choix.slice(0, index).filter((x) => x.type === "sousClasse").length;
+    corps = `<p class="aide">${TEXTES.rangsSousClasse[perso.rangSousClasse + avant]}</p>`;
+  }
+  return `
+    <div class="capacite-edition">
+      <div class="barre">
+        <span>${titre}</span>
+        <button class="retirer-capacite" data-action="retirer-amelioration" data-index="${index}">✕</button>
+      </div>
+      ${corps}
+    </div>`;
+}
+
+function afficherMontee(perso) {
+  const n = montee.niveau;
+  const d = perso.defense;
+  const palierActuel = palierDuNiveau(n);
+  // Le palier en cours d'abord, puis les précédents.
+  const paliers = PALIERS.filter(([p]) => p <= palierActuel).reverse();
+  const rendue = trouverEntree("cartes", montee.rendue);
+  const seuils = [d.seuilMajeur, d.seuilGrave].every((v) => v === null)
+    ? `<p class="aide">${TEXTES.seuilsPasSaisis}</p>`
+    : `<p>${[d.seuilMajeur, d.seuilGrave].map((v) => (v === null ? "—" : `${v} → ${v + 1}`)).join(" · ")}</p>
+       <p class="aide">${TEXTES.seuilsAide}</p>`;
+
+  return `
+    <button class="retour" data-action="quitter-montee">${TEXTES.annuler}</button>
+    <h2>${TEXTES.titreMontee(echapper(nomAffiche(perso)), n)}</h2>
+    <article class="fiche fiche-perso">
+      ${ouvrePalier(n) ? `
+        <h3>${TEXTES.gainsPalier}</h3>
+        <p>${TEXTES.gainCompetence(perso.competence, competenceApresPalier(perso))}</p>
+        ${n > 2 ? `<p>${TEXTES.gainMarques}</p>` : ""}
+        <label class="champ">${TEXTES.nouvelleExperience}
+          <input type="text" data-montee="experience" placeholder="${TEXTES.exempleExperience}" value="${echapper(montee.experience)}">
+        </label>` : ""}
+
+      <h3>${TEXTES.ameliorations(choixUtilises(), CHOIX_PAR_NIVEAU)}</h3>
+      <p class="aide">${TEXTES.aideAmeliorations}</p>
+      ${paliers.map((p) => blocPalier(perso, p)).join("")}
+      ${montee.choix.length > 0 ? `<h4>${TEXTES.tesChoix}</h4>` : ""}
+      ${montee.choix.map((c, i) => detailChoix(perso, c, i)).join("")}
+
+      <h3>${TEXTES.seuilsMontee}</h3>
+      ${seuils}
+
+      <h3>${TEXTES.titreCartes}</h3>
+      <label class="champ">${TEXTES.nouvelleCarte(n)}
+      ${menuCarte("carte", "", montee.carte, cartesPrenables(perso, n, montee.carte), TEXTES.choisir, true)}
+
+      ${cartesDuPerso(perso).length > 0 ? `
+        <h4>${TEXTES.echange}</h4>
+        <p class="aide">${TEXTES.aideEchange}</p>
+        <label class="champ">${TEXTES.carteRendue}
+        ${menuCarte("rendue", "", montee.rendue, cartesDuPerso(perso), TEXTES.aucunEchange, false)}
+        ${rendue ? `<label class="champ">${TEXTES.cartePrise}
+          ${menuCarte("prise", "", montee.prise, cartesPrenables(perso, rendue.niveau, montee.prise), TEXTES.choisir, false)}` : ""}` : ""}
+      ${cartesActives(perso).length + 1 + nbChoisis("carte") > ACTIVES_MAX ? `<p class="aide">${TEXTES.versLeCoffre(ACTIVES_MAX)}</p>` : ""}
+    </article>
+    <button class="ajouter" data-action="valider-montee">${TEXTES.validerMontee(n)}</button>
+  `;
+}
+
+// --- Affichage du coffre ---
+function afficherGestionCartes(perso) {
+  const actives = cartesActives(perso);
+  const rangees = cartesAuCoffre(perso);
+  const plein = actives.length >= ACTIVES_MAX;
+  const bloc = (c, boutons) => {
+    const domaine = trouverEntree("domaines", c.domaine);
+    return `
+      <div class="carte-rangee" style="--d1:${couleurSure(domaine && domaine.couleur)}">
+        <strong>${echapper(nomEntree(c))}</strong>
+        <span class="secondaire"> · ${TEXTES.niv(c.niveau)} · ${TEXTES.rappelCourt(c.rappel)}</span>
+        <p>${echapper(c.texte)}</p>
+        <div class="puces">${boutons}</div>
+      </div>`;
+  };
+  return `
+    <button class="retour" data-action="retour-fiche">${TEXTES.retourFiche}</button>
+    <h2>${TEXTES.titreGestionCartes}</h2>
+    <p class="aide">${TEXTES.aideCoffre}</p>
+    <h3>${TEXTES.cartesActives(actives.length, ACTIVES_MAX)}</h3>
+    ${actives.map((c) => bloc(c, `<button class="puce" data-action="ranger-carte" data-id="${c.id}">${TEXTES.versCoffre}</button>`)).join("")
+      || `<p class="vide">${TEXTES.aucuneCarte}</p>`}
+    <h3>${TEXTES.cartesCoffre(rangees.length)}</h3>
+    ${plein && rangees.length > 0 ? `<p class="aide">${TEXTES.coffrePlein(ACTIVES_MAX)}</p>` : ""}
+    ${rangees.map((c) => bloc(c, `
+      <button class="puce" data-action="rappeler-carte" data-id="${c.id}" data-payer="non" ${plein ? "disabled" : ""}>${TEXTES.rappelGratuit}</button>
+      ${c.rappel > 0 ? `<button class="puce" data-action="rappeler-carte" data-id="${c.id}" data-payer="oui" ${plein ? "disabled" : ""}>${TEXTES.rappelStress(c.rappel)}</button>` : ""}`)).join("")
+      || `<p class="vide">${TEXTES.aucuneCarte}</p>`}
+  `;
+}
+
+
 // --- 3b. EXPORT / IMPORT JSON --------------------------------
 
 function exporter() {
@@ -2075,6 +2724,8 @@ async function importer(fichier) {
   listes = resultat.listes;
   persoOuvertId = null;
   modeEdition = false;
+  ecran = null;
+  montee = null;
   sauvegarder();
   rendre();
 }
@@ -2104,6 +2755,14 @@ function rendre() {
     return;
   }
   const perso = trouverPerso(persoOuvertId);
+  if (perso && ecran === "cartes") {
+    zone.innerHTML = afficherGestionCartes(perso);
+    return;
+  }
+  if (perso && ecran === "montee" && montee) {
+    zone.innerHTML = afficherMontee(perso);
+    return;
+  }
   zone.innerHTML = perso ? afficherPersonnage(perso) : afficherListe();
   // Le HTML vient d'être recréé : le deck repart à 0. On le replace
   // (sans animation) sur la carte où on était.
@@ -2169,6 +2828,66 @@ document.getElementById("app").addEventListener("click", (event) => {
       sauvegarder();
       break;
     }
+    // --- Coffre ---
+    case "gerer-cartes":
+      ecran = "cartes";
+      break;
+    case "retour-fiche":
+      ecran = null;
+      break;
+    case "ranger-carte":
+      rangerCarte(trouverPerso(persoOuvertId), bouton.dataset.id);
+      break;
+    case "rappeler-carte":
+      rappelerCarte(trouverPerso(persoOuvertId), bouton.dataset.id, bouton.dataset.payer === "oui");
+      break;
+
+    // --- Montée de niveau ---
+    case "ouvrir-montee":
+      ouvrirMontee(trouverPerso(persoOuvertId));
+      caracOuverte = null;
+      ecran = "montee";
+      rendre();
+      window.scrollTo(0, 0);   // le bouton est en bas de la fiche : on remonte
+      return;
+    case "quitter-montee":
+      if (monteeCommencee() && !confirm(TEXTES.confirmerAbandonMontee)) return;
+      montee = null;
+      ecran = null;
+      break;
+    case "choisir-amelioration":
+      choisirAmelioration(trouverPerso(persoOuvertId), Number(bouton.dataset.palier), bouton.dataset.type);
+      break;
+    case "retirer-amelioration":
+      montee.choix.splice(Number(bouton.dataset.index), 1);
+      break;
+    case "detail-amelioration":
+      basculerDetail(Number(bouton.dataset.index), bouton.dataset.valeur);
+      break;
+    case "valider-montee": {
+      const perso = trouverPerso(persoOuvertId);
+      const manquants = manquantsMontee(perso);
+      if (manquants.length > 0) {
+        alert(TEXTES.manque(manquants));
+        return;
+      }
+      appliquerMontee(perso);
+      montee = null;
+      ecran = null;
+      indexDeck = 0;
+      rendre();
+      window.scrollTo(0, 0);
+      return;
+    }
+    case "annuler-montee":
+      if (!annulerMontee(trouverPerso(persoOuvertId))) return;
+      break;
+    case "rang-sous-classe": {
+      const perso = trouverPerso(persoOuvertId);
+      perso.rangSousClasse = borner(perso.rangSousClasse + Number(bouton.dataset.delta), 1, 3);
+      sauvegarder();
+      break;
+    }
     case "ajouter-experience": {
       const perso = trouverPerso(persoOuvertId);
       perso.experiences.push({ nom: "", bonus: 2 });
@@ -2229,7 +2948,8 @@ document.getElementById("app").addEventListener("click", (event) => {
       entreeEditee = null;
       break;
     case "ajouter-capacite":
-      entreeEditee.brouillon.capacites.push({ nom: "", texte: "" });
+      entreeEditee.brouillon.capacites.push(
+        entreeEditee.cle === "sousClasses" ? { nom: "", texte: "", rang: 1 } : { nom: "", texte: "" });
       rendre();
       // Confort : on place le curseur dans le nom de la nouvelle capacité.
       // querySelectorAll + [length - 1] = le DERNIER champ "nom".
@@ -2426,6 +3146,11 @@ document.getElementById("app").addEventListener("input", (event) => {
     return;
   }
 
+  if (d.montee === "experience") {   // montée de niveau : brouillon, pas de sauvegarde
+    montee.experience = event.target.value;
+    return;
+  }
+
   if (d.exp !== undefined) {   // nom d'une expérience (création ou correction MJ)
     trouverPerso(persoOuvertId).experiences[Number(d.exp)].nom = event.target.value;
     sauvegarder();
@@ -2466,6 +3191,13 @@ document.getElementById("app").addEventListener("change", (event) => {
   if (event.target.dataset.ajoutCarte !== undefined) {
     if (event.target.value) ajouterCartePerso(trouverPerso(persoOuvertId), event.target.value);
     sauvegarder();
+    rendre();
+    return;
+  }
+
+  // Montée de niveau : les menus de cartes.
+  if (event.target.tagName === "SELECT" && event.target.dataset.montee) {
+    choisirCarteMontee(event.target.dataset.montee, event.target.dataset.index, event.target.value);
     rendre();
     return;
   }

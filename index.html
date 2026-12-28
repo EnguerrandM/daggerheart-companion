@@ -337,6 +337,60 @@
     .ligne-valeur strong { color: var(--or-clair); }
     .ligne-valeur .secondaire { color: var(--texte-doux); font-size: 0.85rem; white-space: nowrap; }
     .ronds { color: var(--or); letter-spacing: 0.1em; white-space: nowrap; }
+    /* ===== Montée de niveau et coffre (V0.7) ===== */
+    .amelioration {
+      display: flex;
+      align-items: baseline;
+      gap: 0.6rem;
+      width: 100%;
+      margin-bottom: 0.4rem;
+      padding: 0.7rem 0.75rem;
+      border: 1px solid var(--bordure);
+      border-radius: 10px;
+      background: var(--carte-creux);
+      color: var(--texte);
+      font: inherit;
+      text-align: left;
+    }
+    .amelioration .cases-am { min-width: 3.2rem; color: var(--or); letter-spacing: 0.1em; white-space: nowrap; }
+    .amelioration .raison { display: block; color: var(--texte-doux); font-size: 0.8rem; font-style: italic; }
+    .amelioration.prise { border-color: var(--or); }
+    .amelioration:disabled { opacity: 0.5; }
+    .amelioration.prise:disabled { opacity: 1; }
+    .fiche h4 { margin: 1rem 0 0.5rem; color: var(--or-clair); font-weight: normal; }
+    .puces { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .puce {
+      min-height: 2.75rem;
+      padding: 0.4rem 0.8rem;
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      background: none;
+      color: var(--accent);
+      font: inherit;
+      overflow-wrap: anywhere;
+    }
+    .puce[aria-pressed="true"] { background: var(--accent); color: var(--fond); }
+    .puce:disabled { opacity: 0.35; }
+    .apercu-carte {
+      margin: -0.25rem 0 0.75rem;
+      padding: 0.6rem 0.75rem;
+      border-left: 4px solid var(--d1);
+      background: var(--carte-creux);
+      font-size: 0.9rem;
+      line-height: 1.4;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+    .apercu-carte .secondaire, .carte-rangee .secondaire { color: var(--texte-doux); }
+    .carte-rangee {
+      margin-bottom: 0.6rem;
+      padding: 0.75rem;
+      border: 1px solid var(--bordure);
+      border-left: 6px solid var(--d1);
+      border-radius: 10px;
+      background: var(--carte-creux);
+    }
+    .carte-rangee p { margin: 0.4rem 0 0.6rem; font-size: 0.9rem; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
     .nav-deck {
       position: sticky;              /* reste collée en haut quand on fait défiler la page */
       top: 0;
@@ -500,7 +554,7 @@
        avant de l'exécuter, sinon il ne trouverait pas <div id="app"> -->
   <!-- ?v=2 : numéro de version. Le changer force le navigateur à
        recharger app.js au lieu de servir sa vieille copie en cache. -->
-  <script src="app.js?v=53" defer></script>
+  <script src="app.js?v=54" defer></script>
 
   <!-- Enregistre le service worker (sw.js) : réseau d'abord + hors-ligne.
        "if" : les vieux navigateurs sans service worker ignorent simplement. -->

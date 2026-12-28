@@ -281,17 +281,33 @@ Vérifié SRD : une carte = niveau, domaine, type (3 types : capacité / sort / 
   - `trierCartes()` partagée entre ☰ Listes et la création.
   - Testé dans Chrome headless (filtre, limite, changement de classe, refus, validation, rechargement, carte retirée, échappement HTML).
 
-## V0.6 — montée de niveau (décidé le 2026-12-28, À CADRER avant de coder)
-Remplace l'anglais, repoussé après. Règles lues dans une copie en ligne du SRD (seansbox.github.io) :
-1. **Paliers** : niveaux 2, 5, 8 → +1 Expérience à +2 et +1 Compétence ; aux niveaux 5 et 8, on efface aussi les marques sur les caracs.
-2. **2 améliorations** au choix (tier actuel ou inférieur, cases limitées) : +1 à 2 caracs non marquées ; PV ; Stress ; +1 à 2 Expériences ; carte de domaine en plus ; Esquive +1 ; carte de sous-classe suivante ; Compétence +1 (coûte les 2 choix) ; multiclassage (coûte les 2 choix, hors périmètre).
-3. **Seuils de dégâts** +1. 4. **1 carte de domaine** (niveau ≤ perso), échange d'une ancienne possible.
-- **Compétence** = Proficiency = nombre de dés de dégâts d'arme. Terme du kit de démarrage VF (Black Book Editions). Ce kit dit aussi « Esquive » (l'app : Évasion) et « Prix de rappel » (l'app : Coût de rappel).
-- **Manque dans l'app** : Expériences, Compétence, marques sur les caracs, sous-classes en 3 rangs (base / spécialisation / maîtrise), loadout / vault.
-- **À vérifier** : nombre de cases par amélioration et par tier ; valeurs de départ (Compétence, Expériences).
+- [x] Étape 3 (`?v=52`) : cartes de domaine dans le deck, juste après la fiche, à la couleur de leur domaine (niveau + rappel sous le titre). Compteur « Carte 2 / 8 ».
+- [x] Étape 4 (`?v=52`) : correction MJ, ajouter / retirer des cartes (tous domaines, tous niveaux).
+- ⏳ Étapes 2, 3, 4 à valider sur téléphone. (Étapes 3-4, V0.6 et V0.7 faites par Claude pendant un vol d'Enguy, à sa demande.)
+
+## Règles de montée de niveau (vérifiées : SRD 2.0 du 2026-08-25 + fiche officielle)
+1. **Paliers** : niveaux 2, 5, 8 → +1 expérience à +2 et +1 Compétence ; aux niveaux 5 et 8, les caracs marquées sont libérées.
+2. **2 améliorations**, palier actuel ou inférieur. Cases PAR PALIER : 2 caracs +1 (3 cases), PV (2), Stress (2), 2 expériences +1 (1), carte de domaine (1, niveau max 4 / 7 / 10 selon le palier), Évasion (1). À partir du palier 3 : sous-classe (1), Compétence (1 fois, prend les 2 choix), multiclassage (non géré).
+3. **Seuils** +1. 4. **1 carte de domaine** (niveau ≤ perso) + 1 échange facultatif (niveau égal ou inférieur).
+- Départ : Compétence 1, 2 expériences à +2. Max : PV et Stress 12, Compétence 6, 5 cartes actives. Coût de rappel max du SRD : 4.
+- Pas d'XP : le MJ annonce le niveau (c'est aussi la règle officielle).
+
+## V0.6 — Expériences et Compétence (`?v=53`, 2026-12-28)
+- Sauvegarde **v10** : `experiences: [{ nom, bonus }]`, `competence`. Migration : Compétence déduite du niveau ; expériences vides pour un perso terminé (le MJ les ajoute en correction).
+- Création : 2 expériences obligatoires. Fiche : Compétence en ronds + expériences. Correction MJ : tout est modifiable.
+- **Filet** : avant toute migration, l'ancienne sauvegarde est copiée sous `dhc-personnages-avant-migration-vN` (localStorage, pas de bouton pour la restaurer).
+
+## V0.7 — montée de niveau (`?v=54`, 2026-12-28)
+- Sauvegarde **v11** : `coffre`, `rangSousClasse`, `montees` sur chaque perso ; `rang` (1-3) sur chaque capacité de sous-classe (tout à 1 à la migration : **à régler à la main dans ☰ Listes**).
+- **Écran de montée** (`ecran = "montee"`) : brouillon `montee`, le perso n'est modifié que dans `appliquerMontee()`. `AMELIORATIONS` = la table des choix ; `raisonRefus()` = pourquoi un choix est grisé.
+- **Historique** `montees: [{ niveau, ameliorations, avant }]` : les cases cochées et les caracs marquées sont RECALCULÉES depuis lui. `avant` = photo pour « ↶ Annuler le passage au niveau N » (correction MJ).
+- **Coffre** : `cartes` = toutes, `coffre` = les rangées. 5 actives max, écran « ☰ Cartes » sur la fiche ; rappel gratuit ou payé en Stress. Seules les actives sont dans le deck.
+- **Choix faits par Claude, à confirmer** : carte du niveau repoussable (« Plus tard ») pour ne pas bloquer la table ; +1 emplacement de PV = +1 PV restant ; mots maison « coffre », « palier », « rang », « Base / Spécialisation / Maîtrise ».
+- **Limites** : un perso déjà au-dessus du niveau 1 sans historique a toutes ses cases libres ; changer d'armure = ressaisir les seuils ; annuler une montée efface aussi les corrections MJ faites depuis sur les mêmes valeurs ; une classe qui a d'autres améliorations que le tableau standard (ex. le Brawler du SRD 2.0) n'est pas gérée.
+- Testé dans Chrome headless : 6 montées complètes 1 → 10 au hasard puis annulées jusqu'au niveau 1 (perso identique à l'arrivée), migrations v9 / v10, export / import, import piégé.
 
 ## Prochaine étape
-**V0.5 étape 2 à valider sur téléphone**, puis étape 3 (cartes de domaine dans le deck, juste après la fiche), puis étape 4 (correction MJ). Ensuite cadrage V0.6. Idées notées pour plus tard : repos court / long (remplace l'ancien Soin complet), calculateur de dégâts, anglais.
-- Rappels : contenu privé (localStorage + exports), jamais dans le dépôt. Pas de multiclassage. Réponse de Darrington Press attendue.
+**Tout valider sur téléphone** (V0.5 étapes 2-4, V0.6, V0.7), puis passer `VERSION_APP` de "0.7-dev" à "0.7". Idées pour la suite : repos court / long, calculateur de dégâts, dépenser l'Espoir en touchant une expérience, anglais.
+- Rappels : contenu privé (localStorage + exports), jamais dans le dépôt (le PDF du SRD non plus). Pas de multiclassage. Réponse de Darrington Press attendue.
 
 **Petites dettes (non urgentes)** : icônes de l'app encore sarcelle/or (thème passé argent + or) → à refaire par Enguy ; bouton retour d'Android = perte possible d'un brouillon de capacité ; renommer le dépôt (optionnel).
