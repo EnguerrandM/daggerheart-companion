@@ -124,6 +124,19 @@ const TEXTES = {
   rappelCourt: (n) => `Rappel ${n}`,
 
   compteurCapacite: (i, n) => `Carte ${i} / ${n}`,
+  // Expériences et Compétence (V0.6). "Compétence" = Proficiency (terme du
+  // kit de démarrage français) : le nombre de dés de dégâts d'une arme.
+  experiences: "Expériences",
+  experienceN: (n) => `Expérience ${n}`,
+  exempleExperience: "ex. Ancien contrebandier",
+  aideExperiences: "Un bout du vécu du perso, avec un bonus. En jeu : dépenser 1 Espoir pour l'ajouter à un jet.",
+  aucuneExperience: "Aucune expérience : ajoute-les en correction MJ.",
+  ajouterExperience: "+ Expérience",
+  bonus: "Bonus",
+  competence: "Compétence",
+  competenceValeur: (n) => `${n} dé${n > 1 ? "s" : ""} de dégâts`,
+  aideNiveauCreation: "Au-dessus du niveau 1 : crée plutôt le perso niveau 1, puis fais-le monter.",
+
   // Correction MJ : cartes de domaine
   titreCartes: "Cartes de domaine",
   aucuneCarte: "Aucune carte.",
@@ -209,6 +222,8 @@ const personnagesParDefaut = [
       espoir: { actuel: 2, max: 6 },
     },
     defense: defenseVide(),   // oubli corrigé en V0.5 (voir RECAP)
+    experiences: [],
+    competence: 1,
   },
   {
     id: "perso-2",
@@ -227,6 +242,8 @@ const personnagesParDefaut = [
       espoir: { actuel: 2, max: 6 },
     },
     defense: defenseVide(),   // oubli corrigé en V0.5 (voir RECAP)
+    experiences: [],
+    competence: 1,
   },
 ];
 
@@ -305,11 +322,12 @@ const ANCIENNE_CLE = "dhc-personnage";         // ancien slot : un seul perso (v
 //        armure: { actuel, max } } (null = pas encore saisi)
 //   v9 : + liste cartes (cartes de domaine : domaine, niveau, type, rappel,
 //        texte) ; chaque perso reçoit cartes: [] (ids de ses cartes, étape 2)
-const VERSION_DONNEES = 9;
+//   v10 : chaque perso reçoit experiences: [{ nom, bonus }] et competence
+const VERSION_DONNEES = 10;
 
 // Version de l'APP (affichée dans "À propos"). À ne pas confondre avec
 // VERSION_DONNEES, qui ne change que quand la forme des données change.
-const VERSION_APP = "0.5-dev";
+const VERSION_APP = "0.6-dev";
 
 // Numéro de BUILD = le N de "app.js?v=N" dans index.html. On le LIT
 // plutôt que de le recopier : une seule source de vérité, impossible
@@ -395,6 +413,19 @@ function sauvegarder() {
 // Renvoie l'enveloppe au format actuel { version, personnages, listes },
 // ou null si les données sont inexploitables.
 // Servira aussi à l'import JSON : un vieux fichier exporté sera converti pareil.
+// --- Expériences et Compétence (vérifié SRD) ---
+// Création : 2 expériences à +2, Compétence 1. Les niveaux 2, 5 et 8 donnent
+// +1 Compétence ; maximum 6 (les 6 cases de la fiche officielle).
+// ⚠️ Des "function" et pas des const : les persos par défaut (plus haut) et
+// charger() en ont besoin avant cette ligne.
+function experiencesDepart() {
+  return [{ nom: "", bonus: 2 }, { nom: "", bonus: 2 }];
+}
+function competenceAuNiveau(n) {
+  // .filter(...).length = compter combien de paliers sont atteints.
+  return 1 + [2, 5, 8].filter((palier) => n >= palier).length;
+}
+
 function migrer(donnees) {
   // Format 0 (avant cette version) : un tableau nu, sans enveloppe.
   if (Array.isArray(donnees)) {
@@ -466,6 +497,16 @@ function migrer(donnees) {
     donnees.listes.cartes = [];
     donnees.personnages.forEach((p) => { p.cartes = []; });
     donnees.version = 9;
+  }
+  if (donnees.version === 9) {
+    // 9 → 10 : Compétence déduite du niveau. Expériences : 2 cases vides pour
+    // un brouillon (à remplir), aucune pour un perso terminé (on n'invente
+    // pas de noms : le MJ les ajoutera en correction).
+    donnees.personnages.forEach((p) => {
+      p.experiences = p.cree ? [] : experiencesDepart();
+      p.competence = competenceAuNiveau(p.niveau);
+    });
+    donnees.version = 10;
   }
 
   if (donnees.version !== VERSION_DONNEES) {
@@ -558,6 +599,9 @@ function persoValide(p) {
     && typeof p.cree === "boolean"
     && typeof p.sousClasse === "string"
     && Array.isArray(p.cartes) && p.cartes.every((id) => typeof id === "string")
+    && Array.isArray(p.experiences)
+    && p.experiences.every((x) => estObjet(x) && typeof x.nom === "string" && Number.isInteger(x.bonus))
+    && Number.isInteger(p.competence)
     && estObjet(p.caracs)
     // Une carac = { base, modif }. base null est permis seulement pour un
     // brouillon (= valeur pas encore placée à la création).
@@ -595,6 +639,12 @@ function charger() {
   // 1. Cas normal : il y a une sauvegarde → on la migre si besoin
   const brut = lireSlot(CLE_SAUVEGARDE);
   if (brut !== null) {
+    // FILET : le format va changer → on garde une copie de l'ancien texte
+    // (une clé par version), au cas où la conversion aurait un bug.
+    // Avant migrer(), qui modifie l'objet sur place.
+    if (typeof brut.version === "number" && brut.version < VERSION_DONNEES) {
+      localStorage.setItem(`${CLE_SAUVEGARDE}-avant-migration-v${brut.version}`, localStorage.getItem(CLE_SAUVEGARDE));
+    }
     const donnees = migrer(brut);
     if (donnees) return donnees;
   }
@@ -791,6 +841,8 @@ function nouveauPerso() {
       espoir: { actuel: 2, max: 6 },
     },
     defense: defenseVide(),
+    experiences: experiencesDepart(),
+    competence: 1,      // recalculée depuis le niveau à la validation
   };
 }
 
@@ -1066,6 +1118,7 @@ function champsManquants(perso) {
   CHAMPS_LISTE.forEach((c) => {
     if (!choixValide(perso, c)) manquants.push(c.label);
   });
+  if (perso.experiences.some((x) => !x.nom.trim())) manquants.push(TEXTES.experiences);
   const nbCartes = cartesChoisies(perso).length;
   if (nbCartes !== CARTES_CREATION.nombre) {
     manquants.push(TEXTES.cartesManquantes(nbCartes, CARTES_CREATION.nombre));
@@ -1089,6 +1142,8 @@ const BORNES = {
   carac:  { min: -5, max: 9 },
   modif:  { min: -5, max: 5 },
   maxRessource: { min: 1, max: 20 },
+  competence: { min: 1, max: 6 },       // vérifié : 6 cases sur la fiche officielle
+  experience: { min: 0, max: 10 },
 };
 
 // borner = Clamp : force une valeur à rester entre min et max.
@@ -1484,6 +1539,7 @@ function identiteEdition(perso) {
     ${CHAMPS_LISTE.map((c) => champChoix(perso, c)).join("")}
     <label class="champ">${TEXTES.niveau}
       <input type="number" inputmode="numeric" min="1" max="10" data-champ="niveau" value="${perso.niveau}">
+      ${perso.cree ? "" : `<span class="aide">${TEXTES.aideNiveauCreation}</span>`}
     </label>
   `;
 }
@@ -1574,6 +1630,50 @@ function defenseEdition(perso) {
   }).join("");
 }
 
+// Compétence : des ronds pleins / vides (comme la fiche papier) + le nombre.
+// "●".repeat(3) = "●●●". aria-hidden : le lecteur d'écran lit juste le nombre.
+function competenceLecture(perso) {
+  const n = perso.competence;
+  return `
+    <div class="ligne-valeur">
+      <span>${TEXTES.competence} <span class="ronds" aria-hidden="true">${"●".repeat(n)}${"○".repeat(Math.max(0, BORNES.competence.max - n))}</span></span>
+      <span class="secondaire">${TEXTES.competenceValeur(n)}</span>
+    </div>`;
+}
+
+function experiencesLecture(perso) {
+  if (perso.experiences.length === 0) return `<p class="aide">${TEXTES.aucuneExperience}</p>`;
+  return perso.experiences.map((x) => `
+    <div class="ligne-valeur"><span>${echapper(x.nom)}</span><strong>${signe(x.bonus)}</strong></div>
+  `).join("");
+}
+
+// Création : juste les noms (le bonus de départ est fixe).
+// data-exp = l'index de l'expérience dans le tableau.
+function experiencesCreation(perso) {
+  return `<p class="aide">${TEXTES.aideExperiences}</p>` + perso.experiences.map((x, i) => `
+    <label class="champ">${TEXTES.experienceN(i + 1)} (${signe(x.bonus)})
+      <input type="text" data-exp="${i}" placeholder="${TEXTES.exempleExperience}" value="${echapper(x.nom)}">
+    </label>
+  `).join("");
+}
+
+// Correction MJ : nom, bonus −/+, ✕, et un bouton d'ajout.
+function experiencesEdition(perso) {
+  return perso.experiences.map((x, i) => `
+    <div class="capacite-edition">
+      <div class="barre">
+        <span class="label-capacite">${TEXTES.experienceN(i + 1)}</span>
+        <button class="retirer-capacite" data-action="retirer-experience" data-index="${i}">✕</button>
+      </div>
+      <label class="champ">${TEXTES.nom}
+        <input type="text" data-exp="${i}" placeholder="${TEXTES.exempleExperience}" value="${echapper(x.nom)}">
+      </label>
+      ${ligneReglage("bonus-experience", i, TEXTES.bonus, signe(x.bonus))}
+    </div>
+  `).join("") + `<button class="petit-ajout" data-action="ajouter-experience">${TEXTES.ajouterExperience}</button>`;
+}
+
 // Cartes de domaine, version ÉDITION (correction MJ) : la liste avec ✕, et un
 // menu pour en ajouter. Le MJ est libre : tous les domaines, tous les niveaux.
 // <optgroup> = un titre de groupe dans le menu déroulant.
@@ -1620,6 +1720,10 @@ function afficherPersonnage(perso) {
         ${ressourcesEdition(perso)}
         <h3>${TEXTES.defense}</h3>
         ${defenseEdition(perso)}
+        <h3>${TEXTES.competence}</h3>
+        ${ligneReglage("competence", "competence", TEXTES.competence, perso.competence)}
+        <h3>${TEXTES.experiences}</h3>
+        ${experiencesEdition(perso)}
       </article>
     ` : afficherDeck(perso)}
     ${modeEdition ? `<button class="ajouter" data-action="dupliquer">${TEXTES.dupliquer}</button>` : ""}
@@ -1694,6 +1798,9 @@ function afficherDeck(perso) {
       ${caracsJeu(perso)}
       <h3>${TEXTES.ressources}</h3>
       ${ressourcesLecture(perso)}
+      ${competenceLecture(perso)}
+      <h3>${TEXTES.experiences}</h3>
+      ${experiencesLecture(perso)}
       ${caps.length === 0 ? `<p class="aide">${TEXTES.aucuneCapacite}</p>` : ""}
     </article>
   `;
@@ -1847,6 +1954,9 @@ function afficherCreation(perso) {
       ${identiteEdition(perso)}
 
       ${cartesCreation(perso)}
+
+      <h3>${TEXTES.experiences}</h3>
+      ${experiencesCreation(perso)}
 
       <h3>${TEXTES.caracteristiques}</h3>
       ${caracsCreation(perso)}
@@ -2059,6 +2169,31 @@ document.getElementById("app").addEventListener("click", (event) => {
       sauvegarder();
       break;
     }
+    case "ajouter-experience": {
+      const perso = trouverPerso(persoOuvertId);
+      perso.experiences.push({ nom: "", bonus: 2 });
+      sauvegarder();
+      rendre();
+      const noms = document.querySelectorAll("[data-exp]");
+      noms[noms.length - 1].focus();   // curseur dans le nouveau nom
+      return;
+    }
+    case "retirer-experience":
+      trouverPerso(persoOuvertId).experiences.splice(Number(bouton.dataset.index), 1);
+      sauvegarder();
+      break;
+    case "bonus-experience": {
+      const x = trouverPerso(persoOuvertId).experiences[Number(bouton.dataset.cle)];
+      x.bonus = borner(x.bonus + Number(bouton.dataset.delta), BORNES.experience.min, BORNES.experience.max);
+      sauvegarder();
+      break;
+    }
+    case "competence": {
+      const perso = trouverPerso(persoOuvertId);
+      perso.competence = borner(perso.competence + Number(bouton.dataset.delta), BORNES.competence.min, BORNES.competence.max);
+      sauvegarder();
+      break;
+    }
     case "mj-retirer-carte":
       // Pas de confirmation : "✕ Annuler" de la correction MJ remet tout.
       retirerCartePerso(trouverPerso(persoOuvertId), bouton.dataset.id);
@@ -2183,6 +2318,12 @@ document.getElementById("app").addEventListener("click", (event) => {
       // Entrer en correction MJ demande confirmation ; en sortir, non.
       if (!modeEdition && !confirm(TEXTES.confirmerCorrection)) break;
       champsAutre.clear();
+      if (modeEdition) {
+        // "✓ Terminé" : une expérience laissée sans nom est ignorée.
+        const perso = trouverPerso(persoOuvertId);
+        perso.experiences = perso.experiences.filter((x) => x.nom.trim());
+        sauvegarder();
+      }
       modeEdition = !modeEdition; // ! = NOT : bascule true ↔ false (= Flip Flop)
       // Entrée → on prend la copie ; sortie par "✓ Done" → on la jette (modifs gardées).
       copieAvantCorrection = modeEdition ? structuredClone(trouverPerso(persoOuvertId)) : null;
@@ -2206,6 +2347,7 @@ document.getElementById("app").addEventListener("click", (event) => {
         break;   // on reste sur l'écran de création
       }
       perso.cree = true;
+      perso.competence = competenceAuNiveau(perso.niveau);
       sauvegarder();
       champsAutre.clear();
       jetonSelectionne = null;
@@ -2281,6 +2423,12 @@ document.getElementById("app").addEventListener("input", (event) => {
   }
   if (d.capChamp) {   // data-cap-champ devient dataset.capChamp (tirets → majuscule)
     entreeEditee.brouillon.capacites[Number(d.index)][d.capChamp] = event.target.value;
+    return;
+  }
+
+  if (d.exp !== undefined) {   // nom d'une expérience (création ou correction MJ)
+    trouverPerso(persoOuvertId).experiences[Number(d.exp)].nom = event.target.value;
+    sauvegarder();
     return;
   }
 
