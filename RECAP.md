@@ -283,7 +283,7 @@ Vérifié SRD : une carte = niveau, domaine, type (3 types : capacité / sort / 
 
 - [x] Étape 3 (`?v=52`) : cartes de domaine dans le deck, juste après la fiche, à la couleur de leur domaine (niveau + rappel sous le titre). Compteur « Carte 2 / 8 ».
 - [x] Étape 4 (`?v=52`) : correction MJ, ajouter / retirer des cartes (tous domaines, tous niveaux).
-- ⏳ Étapes 2, 3, 4 à valider sur téléphone. (Étapes 3-4, V0.6 et V0.7 faites par Claude pendant un vol d'Enguy, à sa demande.)
+- ✅ Étapes 2, 3, 4 validées sur téléphone le 2026-12-29. (Étapes 3-4, V0.6 et V0.7 faites par Claude pendant un vol d'Enguy, à sa demande.)
 
 ## Règles de montée de niveau (vérifiées : SRD 2.0 du 2026-08-25 + fiche officielle)
 1. **Paliers** : niveaux 2, 5, 8 → +1 expérience à +2 et +1 Compétence ; aux niveaux 5 et 8, les caracs marquées sont libérées.
@@ -307,7 +307,9 @@ Vérifié SRD : une carte = niveau, domaine, type (3 types : capacité / sort / 
 - Testé dans Chrome headless : 6 montées complètes 1 → 10 au hasard puis annulées jusqu'au niveau 1 (perso identique à l'arrivée), migrations v9 / v10, export / import, import piégé.
 
 ## Prochaine étape
-**Tout valider sur téléphone** (V0.5 étapes 2-4, V0.6, V0.7), puis passer `VERSION_APP` de "0.7-dev" à "0.7". Idées pour la suite : repos court / long, calculateur de dégâts, dépenser l'Espoir en touchant une expérience, anglais.
+✅ V0.5, V0.6 et V0.7 validées sur téléphone le 2026-12-29 (`?v=55`, version "0.7"). « Plus tard » pour la carte du niveau : confirmé par Enguy.
+- **Méthode (2026-12-29)** : Enguy ne suit plus le code pas à pas. Lui parler du résultat visible et de quoi tester ; garder le code commenté et ce RECAP à jour.
+- **V0.8 à choisir avec Enguy.** Idées : repos court / long, calculateur de dégâts, dépenser l'Espoir en touchant une expérience, anglais.
 - Rappels : contenu privé (localStorage + exports), jamais dans le dépôt (le PDF du SRD non plus). Pas de multiclassage. Réponse de Darrington Press attendue.
 
 **Petites dettes (non urgentes)** : icônes de l'app encore sarcelle/or (thème passé argent + or) → à refaire par Enguy ; bouton retour d'Android = perte possible d'un brouillon de capacité ; renommer le dépôt (optionnel).
