@@ -310,14 +310,28 @@ Vérifié SRD : une carte = niveau, domaine, type (3 types : capacité / sort / 
 ✅ V0.5, V0.6 et V0.7 validées sur téléphone le 2026-12-29 (`?v=55`, version "0.7"). « Plus tard » pour la carte du niveau : confirmé par Enguy.
 - **Méthode (2026-12-29)** : Enguy ne suit plus le code pas à pas. Lui parler du résultat visible et de quoi tester ; garder le code commenté et ce RECAP à jour.
 
-## V0.8 — envoyer UN perso (`?v=56`, 2026-12-29), à valider sur téléphone
+## V0.8 — envoyer UN perso (`?v=56`), ✅ validée sur téléphone le 2026-12-29
 - But : la partie d'Enguy mi-janvier. Chaque joueur installe l'app, reçoit sa fiche, joue sur son téléphone, la renvoie en fin de séance. Synchro en direct (serveur) : repoussée, à rediscuter après la partie.
 - « 📤 Envoyer ce perso » sur la fiche → menu Partager du téléphone (`.txt`, car Chrome Android refuse le `.json`), sinon téléchargement. Réception par le bouton Importer habituel, qui reconnaît `partage: "perso"`.
 - Le fichier contient le perso, sa classe / sous-classe / ascendance / communauté, et toutes les cartes des domaines de sa classe (pour monter de niveau).
 - Même id = remplacé (après confirmation, avec la date du fichier) ; sinon ajouté. Listes : manquantes ajoutées, différentes seulement avec accord.
 - Limite : pas de fusion. Si le MJ et le joueur modifient le même perso chacun de leur côté, le dernier importé gagne.
 - Pas de changement de format de sauvegarde (v11).
-- Ensuite : repos court / long. Autres idées : repos court / long, calculateur de dégâts, dépenser l'Espoir en touchant une expérience, anglais.
+
+## V0.9 — table et listes (`?v=57`, 2026-12-29), à valider sur téléphone
+- Découpage voulu par Enguy en vue d'une synchro : les LISTES (bougent peu, gérées par le MJ) séparées des PERSOS (bougent tout le temps, gérés par les joueurs), réunis par une TABLE. Une seule table active.
+- Sauvegarde **v12** : `table: { id, nom, persos: [ids] }` dans l'enveloppe (variable `tableActive`). Vide à la migration.
+- Accueil : la table d'abord, puis « Autres persos ». Écran « Gérer la table » : nom, ajouter / retirer (ne supprime pas le perso), envoyer.
+- 4 fichiers, UN bouton Importer (champ `partage`) : `perso`, `table`, `ressources` (toutes les listes, bouton dans ☰ Listes), et la sauvegarde complète (sans `partage`), la seule qui remplace tout.
+- Recevoir n'efface jamais rien : persos connus remplacés après confirmation, inconnus ajoutés. Même table = les membres s'additionnent ; autre table = elle prend la place de l'active.
+- Piège : une table renvoyée par un JOUEUR contient aussi sa vieille version des autres persos. En fin de séance, il renvoie SON perso, pas la table.
+
+## Synchro en direct (après la partie, à cadrer)
+- Besoin (Enguy, 2026-12-29) : seulement pendant les séances, tous au même endroit ; Wi-Fi local ou Bluetooth lui conviendrait.
+- Une page web ne peut ni jouer le serveur sur le Wi-Fi, ni parler en Bluetooth de téléphone à téléphone. Piste : **WebRTC** (téléphones reliés directement, celui du MJ au centre), avec un petit service en ligne ou des QR codes pour la mise en relation. À prototyper et à vérifier (Android + iPhone, veille de l'écran).
+
+## Ensuite
+- **V0.10 : repos court / long**, avant la partie de mi-janvier. Autres idées : repos court / long, calculateur de dégâts, dépenser l'Espoir en touchant une expérience, anglais.
 - Rappels : contenu privé (localStorage + exports), jamais dans le dépôt (le PDF du SRD non plus). Pas de multiclassage. Réponse de Darrington Press attendue.
 
 **Petites dettes (non urgentes)** : icônes de l'app encore sarcelle/or (thème passé argent + or) → à refaire par Enguy ; bouton retour d'Android = perte possible d'un brouillon de capacité ; renommer le dépôt (optionnel).

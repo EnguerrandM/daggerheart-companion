@@ -434,6 +434,8 @@
       color: var(--danger);
       font-size: 1rem;
     }
+    /* Bouton avec un mot (écran Table) : largeur libre, couleur neutre */
+    .entree button.puce { width: auto; flex-shrink: 0; border-color: var(--accent); border-radius: 999px; color: var(--accent); }
     .entree button.editer { border-color: var(--accent); color: var(--accent); }
     .vide { color: var(--texte-doux); font-style: italic; }
     .aide { color: var(--texte-doux); font-size: 0.85rem; font-style: italic; }
@@ -554,7 +556,7 @@
        avant de l'exécuter, sinon il ne trouverait pas <div id="app"> -->
   <!-- ?v=2 : numéro de version. Le changer force le navigateur à
        recharger app.js au lieu de servir sa vieille copie en cache. -->
-  <script src="app.js?v=56" defer></script>
+  <script src="app.js?v=57" defer></script>
 
   <!-- Enregistre le service worker (sw.js) : réseau d'abord + hors-ligne.
        "if" : les vieux navigateurs sans service worker ignorent simplement. -->

@@ -35,7 +35,7 @@ const TEXTES = {
   // Écran liste
   titreListe: (n) => `Personnages (${n})`,
   nouveauPerso: "+ Nouveau personnage",
-  exporter: "⬇ Exporter",
+  exporter: "⬇ Tout sauvegarder",
   importer: "⬆ Importer",
 
   // Fiche
@@ -66,6 +66,34 @@ const TEXTES = {
   confirmerAjoutPerso: (nom, date) => `Ajouter « ${nom} » ?\nFichier du ${date}.\nTes autres persos ne changent pas.`,
   confirmerMajPerso: (ancien, nom, date) =>
     `Tu as déjà ce perso (« ${ancien} »).\nLe REMPLACER par « ${nom} », version du ${date} ?\nTes autres persos ne changent pas.`,
+
+  // Table et ressources (V0.9)
+  nomTableDefaut: "Ma table",
+  titreTable: (nom, n) => `${nom} (${n})`,
+  tableVide: "Aucun perso à la table. Touche « Gérer la table » pour en ajouter.",
+  autresPersos: (n) => `Autres persos (${n})`,
+  gererTable: "Gérer la table",
+  titreGestionTable: "La table",
+  nomTable: "Nom de la table",
+  aTable: (n) => `À la table (${n})`,
+  horsTable: (n) => `Pas à la table (${n})`,
+  aideTable: "Retirer un perso de la table ne le supprime pas.",
+  personne: "Personne.",
+  ajouterTable: "+ Ajouter",
+  retirerTable: "Retirer",
+  envoyerTable: "📤 Envoyer la table",
+  aideEnvoyerTable: "Tous les persos de la table, avec les listes dont ils ont besoin.",
+  tableSansPerso: "Ajoute d'abord au moins un perso à la table.",
+  envoyerListes: "📤 Envoyer toutes les listes",
+  aideEnvoyerListes: "Classes, domaines, cartes… sans aucun perso.",
+  confirmerTable: (nom, date, nouveaux, remplaces, ancienne) =>
+    `Recevoir la table « ${nom} » ?\nFichier du ${date}.\n`
+    + (nouveaux.length ? `\nAjoutés : ${nouveaux.join(", ")}` : "")
+    + (remplaces.length ? `\nREMPLACÉS par le fichier : ${remplaces.join(", ")}` : "")
+    + (ancienne ? `\n\nElle prend la place de ta table « ${ancienne} » (ses persos restent sur ce téléphone).` : ""),
+  confirmerListes: (date, nouvelles, differentes) =>
+    `Recevoir ces listes ?\nFichier du ${date}.\n${nouvelles} nouvelle(s) entrée(s), ${differentes} différente(s) des tiennes.\nRien n'est retiré.`,
+  listesAJour: "Tes listes sont déjà à jour.",
   confirmerMajListes: (n, noms) =>
     `${n} entrée(s) de ☰ Listes sont différentes dans ce fichier : ${noms}.\n\n` +
     "OK = prendre celles du fichier (conseillé aux joueurs)\nAnnuler = garder les tiennes (conseillé au MJ)",
@@ -266,7 +294,7 @@ const TEXTES = {
   version: (v, build) => `Version ${v} · build ${build}`,
   presentation: "Application de fan, gratuite et sans publicité, pour gérer les fiches de personnages à la table. Compatible avec le jeu de rôle Daggerheart.",
   titreDonnees: "Tes données",
-  donnees: "Tout reste sur cet appareil (aucun compte, aucun serveur). Vider les données du navigateur efface tes personnages et tes listes : fais régulièrement un ⬇ Exporter pour garder une sauvegarde.",
+  donnees: "Tout reste sur cet appareil (aucun compte, aucun serveur). Vider les données du navigateur efface tes personnages et tes listes : fais régulièrement un ⬇ Tout sauvegarder pour garder une sauvegarde.",
   titreAvertissement: "Avertissement",
   nonAffiliation: "Projet non officiel. Il n'est ni affilié à, ni approuvé, ni sponsorisé par Darrington Press ou Critical Role. Daggerheart est une marque de Darrington Press, LLC.",
   titreCredits: "Crédits",
@@ -411,11 +439,13 @@ const ANCIENNE_CLE = "dhc-personnage";         // ancien slot : un seul perso (v
 //   v11 : montée de niveau. Chaque perso reçoit coffre: [] (ids des cartes
 //        rangées), rangSousClasse: 1 et montees: [] (historique, voir plus bas) ;
 //        chaque capacité de SOUS-CLASSE reçoit rang: 1, 2 ou 3
-const VERSION_DONNEES = 11;
+//   v12 : + table: { id, nom, persos } dans l'enveloppe (la table active ;
+//        persos = les ids de ses persos). Les persos eux-mêmes ne changent pas.
+const VERSION_DONNEES = 12;
 
 // Version de l'APP (affichée dans "À propos"). À ne pas confondre avec
 // VERSION_DONNEES, qui ne change que quand la forme des données change.
-const VERSION_APP = "0.8-dev";
+const VERSION_APP = "0.9-dev";
 
 // Numéro de BUILD = le N de "app.js?v=N" dans index.html. On le LIT
 // plutôt que de le recopier : une seule source de vérité, impossible
@@ -489,7 +519,7 @@ function couleurSure(c) {
 // ET l'export : impossible que les deux formats divergent.
 // Comme un Save Game qui écrit son propre numéro de version.
 function enveloppe() {
-  return { version: VERSION_DONNEES, personnages: personnages, listes: listes };
+  return { version: VERSION_DONNEES, personnages: personnages, listes: listes, table: tableActive };
 }
 
 function sauvegarder() {
@@ -509,6 +539,17 @@ function sauvegarder() {
 function experiencesDepart() {
   return [{ nom: "", bonus: 2 }, { nom: "", bonus: 2 }];
 }
+// La table active : UNE seule (choix d'Enguy). Elle ne contient que des IDS :
+// retirer un perso de la table ne touche pas au perso.
+function tableNeuve() {
+  return { id: "table-" + Date.now(), nom: TEXTES.nomTableDefaut, persos: [] };
+}
+function tableValide(t) {
+  return typeof t === "object" && t !== null
+    && typeof t.id === "string" && typeof t.nom === "string"
+    && Array.isArray(t.persos) && t.persos.every((id) => typeof id === "string");
+}
+
 function competenceAuNiveau(n) {
   // .filter(...).length = compter combien de paliers sont atteints.
   return 1 + [2, 5, 8].filter((palier) => n >= palier).length;
@@ -609,6 +650,11 @@ function migrer(donnees) {
     });
     donnees.version = 11;
   }
+  if (donnees.version === 11) {
+    // 11 → 12 : une table vide. Au MJ de choisir qui y est.
+    donnees.table = tableNeuve();
+    donnees.version = 12;
+  }
 
   if (donnees.version !== VERSION_DONNEES) {
     // Version inconnue (ex. sauvegarde faite par une version PLUS RÉCENTE de l'app).
@@ -620,6 +666,11 @@ function migrer(donnees) {
   // (= ForEach + Branch, qui s'arrête au premier false)
   if (!donnees.personnages.every(persoValide)) {
     console.warn("Un perso a une forme inattendue");
+    return null;
+  }
+
+  if (!tableValide(donnees.table)) {
+    console.warn("La table a une forme inattendue");
     return null;
   }
 
@@ -777,13 +828,14 @@ function charger() {
   const ancienPerso = lireSlot(ANCIENNE_CLE);
   if (ancienPerso) nouvelleListe[0] = ancienPerso;
 
-  return { personnages: nouvelleListe, listes: structuredClone(LISTES_VIDES) };
+  return { personnages: nouvelleListe, listes: structuredClone(LISTES_VIDES), table: tableNeuve() };
 }
 
 // charger() renvoie un objet ; on le "déballe" en deux variables
 // (= Break Struct). Écrire { personnages, listes } à gauche du = revient à :
 //   personnages = resultat.personnages ; listes = resultat.listes
-let { personnages, listes } = charger();
+// (table: tableActive = "sors le champ table, mais appelle-le tableActive")
+let { personnages, listes, table: tableActive } = charger();
 
 // Quel perso est ouvert ? null = on est sur l'écran liste.
 // C'est un "état" de l'interface : il n'est pas sauvegardé.
@@ -983,6 +1035,7 @@ function supprimerPerso(id) {
   // .filter garde tous les éléments qui vérifient la condition :
   // ici, tous SAUF celui qui a cet id. On obtient un NOUVEAU tableau.
   personnages = personnages.filter((p) => p.id !== id);
+  tableActive.persos = tableActive.persos.filter((x) => x !== id);
   sauvegarder();
 }
 
@@ -1344,7 +1397,8 @@ function echapper(texte) {
 // .map transforme CHAQUE élément du tableau (perso → bout de HTML),
 // puis .join("") colle tous les bouts ensemble en un seul texte.
 function afficherListe() {
-  const cartes = personnages.map((p) => `
+  // Une carte cliquable par perso ; servie 2 fois : la table, puis les autres.
+  const cartePerso = (p) => `
     <button class="carte-perso" data-action="ouvrir" data-id="${p.id}">
       <span class="ligne-nom">
         <strong>${echapper(nomAffiche(p))}${p.cree ? "" : ` <span class="badge">${TEXTES.brouillon}</span>`}</strong>
@@ -1353,11 +1407,16 @@ function afficherListe() {
       <span>${resumeIdentite(p)}</span>
       <span>${RESSOURCES.map(([cle, label]) => `${label} ${p.ressources[cle].actuel}/${p.ressources[cle].max}`).join(" · ")}</span>
     </button>
-  `).join("");
+  `;
+  const dedans = persosDeLaTable();
+  const dehors = personnages.filter((p) => !dedans.includes(p));
 
   return `
-    <h2>${TEXTES.titreListe(personnages.length)}</h2>
-    ${cartes}
+    <h2>${TEXTES.titreTable(echapper(tableActive.nom.trim() || TEXTES.nomTableDefaut), dedans.length)}</h2>
+    ${dedans.map(cartePerso).join("") || `<p class="aide">${TEXTES.tableVide}</p>`}
+    <button class="retour plein" data-action="gerer-table">${TEXTES.gererTable}</button>
+    <h2>${TEXTES.autresPersos(dehors.length)}</h2>
+    ${dehors.map(cartePerso).join("")}
     <button class="ajouter" data-action="ajouter">${TEXTES.nouveauPerso}</button>
     <div class="barre fichiers">
       <button class="retour" data-action="exporter">${TEXTES.exporter}</button>
@@ -1567,6 +1626,8 @@ function afficherGestionListes() {
   return `
     <button class="retour" data-action="retour">${TEXTES.retour}</button>
     <h2>${TEXTES.titreListes}</h2>
+    <button class="retour plein" data-action="envoyer-listes">${TEXTES.envoyerListes}</button>
+    <p class="aide">${TEXTES.aideEnvoyerListes}</p>
     ${blocs}
   `;
 }
@@ -1854,6 +1915,36 @@ function cartesEdition(perso) {
       <label class="champ">${TEXTES.ajouterUneCarte}
         <select data-ajout-carte><option value="">${TEXTES.choisir}</option>${groupes}</select>
       </label>` : ""}
+  `;
+}
+
+// Écran TABLE : son nom, qui y est, qui n'y est pas.
+// Un brouillon ne peut pas y entrer (sa fiche n'est pas finie).
+function afficherTable() {
+  const dedans = persosDeLaTable();
+  const dehors = personnages.filter((p) => p.cree && !dedans.includes(p));
+  const ligne = (p, action, label) => `
+    <li class="entree">
+      <span>${echapper(nomAffiche(p))} <span class="secondaire">· ${TEXTES.niv(p.niveau)}</span></span>
+      <button class="puce" data-action="${action}" data-id="${p.id}" aria-label="${label} ${echapper(nomAffiche(p))}">${label}</button>
+    </li>`;
+  const bloc = (persos, action, label) =>
+    `<ul class="entrees">${persos.map((p) => ligne(p, action, label)).join("") || `<li class="vide">${TEXTES.personne}</li>`}</ul>`;
+  return `
+    <button class="retour" data-action="retour">${TEXTES.retour}</button>
+    <h2>${TEXTES.titreGestionTable}</h2>
+    <article class="fiche">
+      <label class="champ">${TEXTES.nomTable}
+        <input type="text" data-nom-table value="${echapper(tableActive.nom)}">
+      </label>
+      <h3>${TEXTES.aTable(dedans.length)}</h3>
+      ${bloc(dedans, "retirer-table", TEXTES.retirerTable)}
+      <h3>${TEXTES.horsTable(dehors.length)}</h3>
+      ${bloc(dehors, "ajouter-table", TEXTES.ajouterTable)}
+      <p class="aide">${TEXTES.aideTable}</p>
+      <button class="retour plein" data-action="envoyer-table">${TEXTES.envoyerTable}</button>
+      <p class="aide">${TEXTES.aideEnvoyerTable}</p>
+    </article>
   `;
 }
 
@@ -2722,17 +2813,17 @@ async function importer(fichier) {
   }
 
   // migrer() renvoie un objet au format actuel : on lit AVANT ce qui dit
-  // "ceci est un seul perso" (donnees peut être null).
-  const unSeulPerso = donnees !== null && donnees.partage === "perso";
-  const exporteLe = unSeulPerso ? donnees.exporteLe : null;
+  // "ceci est un perso / une table / des listes" (donnees peut être null).
+  const partage = donnees !== null ? donnees.partage : undefined;
+  const exporteLe = partage ? donnees.exporteLe : null;
 
   const resultat = migrer(donnees); // même escalier que la sauvegarde locale
   if (!resultat) {
     alert(TEXTES.pasUneSauvegarde);
     return;
   }
-  if (unSeulPerso) {
-    recevoirPerso(resultat, exporteLe);
+  if (partage) {
+    recevoir(partage, resultat, exporteLe);
     return;
   }
 
@@ -2745,6 +2836,7 @@ async function importer(fichier) {
   // L'import remplace TOUT : persos ET listes.
   personnages = resultat.personnages;
   listes = resultat.listes;
+  tableActive = resultat.table;
   persoOuvertId = null;
   modeEdition = false;
   ecran = null;
@@ -2753,48 +2845,85 @@ async function importer(fichier) {
   rendre();
 }
 
-// --- 3c. ENVOYER / RECEVOIR UN SEUL PERSO (V0.8) -------------
-// Le fichier = la même enveloppe que l'export complet (donc migrer() marche
-// pareil), avec 1 perso, seulement les listes utiles, et partage: "perso".
+// --- 3c. ENVOYER / RECEVOIR : un perso, la table, ou les listes ------
+// Les 3 fichiers = la même enveloppe que la sauvegarde complète (donc
+// migrer() marche pareil) + partage: "perso" | "table" | "ressources".
+// Différence clé avec la sauvegarde complète : recevoir AJOUTE ou MET À
+// JOUR, sans jamais rien effacer.
 
-// Les entrées de listes dont ce perso a besoin. On prend TOUTES les cartes
-// des domaines de sa classe, pas juste les siennes : le joueur pourra ainsi
-// monter de niveau sur son téléphone.
-function listesDuPerso(perso) {
-  const classe = trouverEntree("classes", perso.classe);
-  const siennes = cartesDuPerso(perso);
-  const domaines = new Set([...(classe ? classe.domaines : []), ...siennes.map((c) => c.domaine)]);
+// Les persos de la table, dans l'ordre d'ajout. Un id sans perso est ignoré.
+function persosDeLaTable() {
+  return tableActive.persos.map((id) => trouverPerso(id)).filter((p) => p);
+}
+
+// Les entrées de listes dont ces persos ont besoin. On prend TOUTES les
+// cartes des domaines de leur classe, pas juste les leurs : le joueur pourra
+// ainsi monter de niveau sur son téléphone.
+// Set = un tableau sans doublons ; .has = "Contains".
+function listesUtiles(persos) {
+  const ids = (champ) => new Set(persos.map((p) => p[champ]));
+  const utiles = (cle, champ) => listes[cle].filter((e) => ids(champ).has(e.id));
+  const classes = utiles("classes", "classe");
+  const domaines = new Set([
+    ...classes.flatMap((c) => c.domaines),
+    ...persos.flatMap((p) => cartesDuPerso(p).map((c) => c.domaine)),
+  ]);
   return {
-    classes: listes.classes.filter((e) => e.id === perso.classe),
-    sousClasses: listes.sousClasses.filter((e) => e.id === perso.sousClasse),
-    ascendances: listes.ascendances.filter((e) => e.id === perso.ascendance),
-    communautes: listes.communautes.filter((e) => e.id === perso.communaute),
+    classes: classes,
+    sousClasses: utiles("sousClasses", "sousClasse"),
+    ascendances: utiles("ascendances", "ascendance"),
+    communautes: utiles("communautes", "communaute"),
     domaines: listes.domaines.filter((e) => domaines.has(e.id)),
     cartes: listes.cartes.filter((e) => domaines.has(e.domaine)),
   };
 }
 
-async function envoyerPerso(perso) {
-  // PIÈGE : les 2 persos d'exemple ont le même id sur TOUS les téléphones
-  // ("perso-1", "perso-2"). Envoyés tels quels, ils écraseraient ceux du
-  // joueur → on leur donne d'abord un vrai id unique, gardé ensuite.
-  if (/^perso-\d$/.test(perso.id)) {
-    perso.id = "perso-" + Date.now();
-    persoOuvertId = perso.id;
-    sauvegarder();
-    rendre();
+// PIÈGE : les 2 persos d'exemple ont le même id sur TOUS les téléphones
+// ("perso-1", "perso-2"). Envoyés tels quels, ils écraseraient ceux du
+// joueur → on leur donne d'abord un vrai id unique, gardé ensuite.
+function assurerIdsUniques(persos) {
+  persos.filter((p) => /^perso-\d$/.test(p.id)).forEach((p) => {
+    const nouveau = `perso-${Date.now()}-${p.id.slice(-1)}`;
+    tableActive.persos = tableActive.persos.map((id) => (id === p.id ? nouveau : id));
+    if (persoOuvertId === p.id) persoOuvertId = nouveau;
+    p.id = nouveau;
+  });
+  sauvegarder();
+  rendre();   // les boutons portent l'id dans leur HTML : on les redessine
+}
+
+function envoyerPerso(perso) {
+  assurerIdsUniques([perso]);
+  envoyer("perso", nomAffiche(perso), [perso], listesUtiles([perso]), tableNeuve());
+}
+
+function envoyerTable() {
+  const persos = persosDeLaTable();
+  if (persos.length === 0) {
+    alert(TEXTES.tableSansPerso);
+    return;
   }
+  assurerIdsUniques(persos);
+  envoyer("table", "table-" + tableActive.nom, persos, listesUtiles(persos), tableActive);
+}
+
+function envoyerListes() {
+  envoyer("ressources", "listes", [], listes, tableNeuve());
+}
+
+async function envoyer(partage, nomFichier, persos, listesJointes, table) {
   const texte = JSON.stringify({
     version: VERSION_DONNEES,
-    partage: "perso",
+    partage: partage,
     exporteLe: new Date().toISOString(),
-    personnages: [perso],
-    listes: listesDuPerso(perso),
+    personnages: persos,
+    listes: listesJointes,
+    table: table,
   }, null, 2);
 
   // Menu "Partager" du téléphone (WhatsApp, Drive…). Chrome Android refuse
   // de partager un .json → .txt, au contenu identique.
-  const nom = `duality-${versId(nomAffiche(perso)) || "perso"}.txt`;
+  const nom = `duality-${versId(nomFichier) || partage}.txt`;
   const fichier = new File([texte], nom, { type: "text/plain" });
   if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
     try {
@@ -2810,44 +2939,74 @@ async function envoyerPerso(perso) {
 
 // Un fichier reçu vient de QUELQU'UN D'AUTRE : ses ids finissent dans le HTML
 // (data-id="..."), donc on n'accepte que lettres, chiffres, "-" et "_".
-function idsSurs({ personnages: [p], listes: l }) {
+function idsSurs({ personnages: persos, listes: l, table }) {
   const ok = (id) => /^[\p{L}\p{N}_-]+$/u.test(id);
-  return [p.id, ...p.cartes, ...p.coffre].every(ok)
+  return persos.every((p) => [p.id, ...p.cartes, ...p.coffre].every(ok))
+    && new Set(persos.map((p) => p.id)).size === persos.length   // pas de doublon
+    && ok(table.id) && table.persos.every(ok)
     && Object.values(l).flat().every((e) => ok(e.id))
     && l.classes.every((e) => e.domaines.every((d) => d === "" || ok(d)))
     && l.sousClasses.every((e) => ok(e.classe))
     && l.cartes.every((e) => ok(e.domaine));
 }
 
-function recevoirPerso(recu, exporteLe) {
-  if (recu.personnages.length !== 1 || !idsSurs(recu)) {
-    alert(TEXTES.pasUneSauvegarde);
-    return;
-  }
-  const perso = recu.personnages[0];
-  const d = new Date(exporteLe);
-  const date = isNaN(d) ? TEXTES.dateInconnue
-    : d.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
-
-  // Même id = le même perso, qui revient → on le remplace. Sinon on l'ajoute.
-  const index = personnages.findIndex((p) => p.id === perso.id);
-  const question = index === -1
-    ? TEXTES.confirmerAjoutPerso(nomAffiche(perso), date)
-    : TEXTES.confirmerMajPerso(nomAffiche(personnages[index]), nomAffiche(perso), date);
-  if (!confirm(question)) return;
-
-  // LISTES : ce qui manque est ajouté sans demander ; ce qui existe mais
-  // DIFFÈRE n'est remplacé qu'avec accord (le fichier d'un joueur peut être
-  // plus vieux que les corrections du MJ). Rien n'est jamais retiré.
+// Compare les listes reçues aux miennes : ce qui manque, ce qui diffère.
+function comparerListes(recues) {
   const nouvelles = [];
   const differentes = [];
   Object.keys(LISTES_VIDES).forEach((cle) => {
-    recu.listes[cle].forEach((e) => {
+    recues[cle].forEach((e) => {
       const mienne = trouverEntree(cle, e.id);
       if (!mienne) nouvelles.push([cle, e]);
       else if (JSON.stringify(mienne) !== JSON.stringify(e)) differentes.push([cle, e]);
     });
   });
+  return { nouvelles, differentes };
+}
+
+// La question à poser selon le type de fichier. Renvoie false si on arrête.
+function accepterReception(partage, recu, date, { nouvelles, differentes }) {
+  if (partage === "ressources") {
+    if (nouvelles.length + differentes.length === 0) {
+      alert(TEXTES.listesAJour);
+      return false;
+    }
+    return confirm(TEXTES.confirmerListes(date, nouvelles.length, differentes.length));
+  }
+  if (partage === "perso") {
+    const perso = recu.personnages[0];
+    const mien = trouverPerso(perso.id);
+    return confirm(mien
+      ? TEXTES.confirmerMajPerso(nomAffiche(mien), nomAffiche(perso), date)
+      : TEXTES.confirmerAjoutPerso(nomAffiche(perso), date));
+  }
+  // Table : on annonce qui est ajouté, qui est remplacé, et si elle prend la
+  // place d'une AUTRE table (inutile de le dire si celle-ci est vide).
+  const autreTable = recu.table.id !== tableActive.id && persosDeLaTable().length > 0;
+  return confirm(TEXTES.confirmerTable(
+    recu.table.nom.trim() || TEXTES.nomTableDefaut, date,
+    recu.personnages.filter((p) => !trouverPerso(p.id)).map(nomAffiche),
+    recu.personnages.filter((p) => trouverPerso(p.id)).map(nomAffiche),
+    autreTable ? tableActive.nom : ""
+  ));
+}
+
+function recevoir(partage, recu, exporteLe) {
+  const nbAttendu = { perso: recu.personnages.length === 1, table: true, ressources: recu.personnages.length === 0 };
+  if (!nbAttendu[partage] || !idsSurs(recu)) {
+    alert(TEXTES.pasUneSauvegarde);
+    return;
+  }
+  const d = new Date(exporteLe);
+  const date = isNaN(d) ? TEXTES.dateInconnue
+    : d.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+
+  const { nouvelles, differentes } = comparerListes(recu.listes);
+  if (!accepterReception(partage, recu, date, { nouvelles, differentes })) return;
+
+  // LISTES : ce qui manque est ajouté sans demander ; ce qui existe mais
+  // DIFFÈRE n'est remplacé qu'avec accord (le fichier d'un joueur peut être
+  // plus vieux que les corrections du MJ). Rien n'est jamais retiré.
   const noms = differentes.slice(0, 5).map(([, e]) => nomEntree(e)).join(", ") + (differentes.length > 5 ? "…" : "");
   const prendre = differentes.length > 0 && confirm(TEXTES.confirmerMajListes(differentes.length, noms));
 
@@ -2856,14 +3015,26 @@ function recevoirPerso(recu, exporteLe) {
   if (prendre) {
     differentes.forEach(([cle, e]) => { listes[cle] = listes[cle].map((x) => (x.id === e.id ? e : x)); });
   }
-  if (index === -1) personnages.push(perso);
-  else personnages[index] = perso;
+
+  // PERSOS : même id = le même perso, qui revient → remplacé. Sinon ajouté.
+  recu.personnages.forEach((p) => {
+    const i = personnages.findIndex((x) => x.id === p.id);
+    if (i === -1) personnages.push(p);
+    else personnages[i] = p;
+  });
+
+  // TABLE : la même → on additionne les membres ; une autre → elle devient
+  // la table active (les persos de l'ancienne passent dans "Autres persos").
+  if (partage === "table") {
+    const avant = recu.table.id === tableActive.id ? tableActive.persos : [];
+    tableActive = { ...recu.table, persos: [...new Set([...avant, ...recu.table.persos])] };
+  }
   sauvegarder();
 
-  // On ouvre la fiche reçue : c'est la confirmation visible.
-  persoOuvertId = perso.id;
+  // On ouvre ce qu'on vient de recevoir : c'est la confirmation visible.
+  persoOuvertId = partage === "perso" ? recu.personnages[0].id : null;
+  ecran = partage === "ressources" ? "listes" : null;
   modeEdition = false;
-  ecran = null;
   montee = null;
   indexDeck = 0;
   rendre();
@@ -2876,6 +3047,10 @@ function rendre() {
   const zone = document.getElementById("app");
   if (ecran === "apropos") {
     zone.innerHTML = afficherAPropos();
+    return;
+  }
+  if (ecran === "table") {
+    zone.innerHTML = afficherTable();
     return;
   }
   // Filet : si l'entrée a disparu (ex. import entre-temps), on revient aux listes.
@@ -3169,6 +3344,23 @@ document.getElementById("app").addEventListener("click", (event) => {
     case "envoyer-perso":
       envoyerPerso(trouverPerso(persoOuvertId));
       return;
+    case "gerer-table":
+      ecran = "table";
+      break;
+    case "ajouter-table":
+      if (!tableActive.persos.includes(bouton.dataset.id)) tableActive.persos.push(bouton.dataset.id);
+      sauvegarder();
+      break;
+    case "retirer-table":
+      tableActive.persos = tableActive.persos.filter((id) => id !== bouton.dataset.id);
+      sauvegarder();
+      break;
+    case "envoyer-table":
+      envoyerTable();
+      return;
+    case "envoyer-listes":
+      envoyerListes();
+      return;
     case "exporter":
       exporter();
       break;
@@ -3286,6 +3478,12 @@ document.getElementById("app").addEventListener("input", (event) => {
   }
   if (d.capChamp) {   // data-cap-champ devient dataset.capChamp (tirets → majuscule)
     entreeEditee.brouillon.capacites[Number(d.index)][d.capChamp] = event.target.value;
+    return;
+  }
+
+  if (d.nomTable !== undefined) {
+    tableActive.nom = event.target.value;
+    sauvegarder();
     return;
   }
 
