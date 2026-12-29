@@ -61,6 +61,15 @@ const TEXTES = {
 
   // Messages (alert / confirm)
   confirmerSuppression: (nom) => `Supprimer ${nom} ? C'est définitif.`,
+  // Envoyer / recevoir UN perso (V0.8)
+  envoyerPerso: "📤 Envoyer ce perso",
+  confirmerAjoutPerso: (nom, date) => `Ajouter « ${nom} » ?\nFichier du ${date}.\nTes autres persos ne changent pas.`,
+  confirmerMajPerso: (ancien, nom, date) =>
+    `Tu as déjà ce perso (« ${ancien} »).\nLe REMPLACER par « ${nom} », version du ${date} ?\nTes autres persos ne changent pas.`,
+  confirmerMajListes: (n, noms) =>
+    `${n} entrée(s) de ☰ Listes sont différentes dans ce fichier : ${noms}.\n\n` +
+    "OK = prendre celles du fichier (conseillé aux joueurs)\nAnnuler = garder les tiennes (conseillé au MJ)",
+  dateInconnue: "date inconnue",
   jsonIllisible: "Ce fichier n'est pas un JSON lisible.",
   pasUneSauvegarde: "Ce fichier ne ressemble pas à une sauvegarde Duality Companion (ou vient d'une version plus récente).",
   confirmerImport: (nb, nbActuels) =>
@@ -406,7 +415,7 @@ const VERSION_DONNEES = 11;
 
 // Version de l'APP (affichée dans "À propos"). À ne pas confondre avec
 // VERSION_DONNEES, qui ne change que quand la forme des données change.
-const VERSION_APP = "0.7";
+const VERSION_APP = "0.8-dev";
 
 // Numéro de BUILD = le N de "app.js?v=N" dans index.html. On le LIT
 // plutôt que de le recopier : une seule source de vérité, impossible
@@ -1961,6 +1970,7 @@ function afficherDeck(perso) {
       ${experiencesLecture(perso)}
       ${perso.cartes.length > 0 ? `<button class="retour plein" data-action="gerer-cartes">${TEXTES.resumeCartes(cartesActives(perso).length, ACTIVES_MAX, cartesAuCoffre(perso).length)}</button>` : ""}
       ${perso.niveau < BORNES.niveau.max ? `<button class="retour plein" data-action="ouvrir-montee">${TEXTES.monter(perso.niveau + 1)}</button>` : ""}
+      <button class="retour plein" data-action="envoyer-perso">${TEXTES.envoyerPerso}</button>
       ${caps.length === 0 ? `<p class="aide">${TEXTES.aucuneCapacite}</p>` : ""}
     </article>
   `;
@@ -2687,10 +2697,14 @@ function exporter() {
   // Blob = un "fichier en mémoire". createObjectURL lui donne une adresse
   // temporaire, qu'on met sur un lien <a download> invisible qu'on "clique".
   const blob = new Blob([texte], { type: "application/json" });
+  telecharger(blob, `duality-companion-${new Date().toISOString().slice(0, 10)}.json`); // ex. duality-companion-2026-11-07.json
+}
+
+function telecharger(blob, nom) {
   const url = URL.createObjectURL(blob);
   const lien = document.createElement("a");
   lien.href = url;
-  lien.download = `duality-companion-${new Date().toISOString().slice(0, 10)}.json`; // ex. daggerheart-2026-11-07.json
+  lien.download = nom;
   lien.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000); // libère la mémoire un peu après
 }
@@ -2707,9 +2721,18 @@ async function importer(fichier) {
     return;
   }
 
+  // migrer() renvoie un objet au format actuel : on lit AVANT ce qui dit
+  // "ceci est un seul perso" (donnees peut être null).
+  const unSeulPerso = donnees !== null && donnees.partage === "perso";
+  const exporteLe = unSeulPerso ? donnees.exporteLe : null;
+
   const resultat = migrer(donnees); // même escalier que la sauvegarde locale
   if (!resultat) {
     alert(TEXTES.pasUneSauvegarde);
+    return;
+  }
+  if (unSeulPerso) {
+    recevoirPerso(resultat, exporteLe);
     return;
   }
 
@@ -2728,6 +2751,123 @@ async function importer(fichier) {
   montee = null;
   sauvegarder();
   rendre();
+}
+
+// --- 3c. ENVOYER / RECEVOIR UN SEUL PERSO (V0.8) -------------
+// Le fichier = la même enveloppe que l'export complet (donc migrer() marche
+// pareil), avec 1 perso, seulement les listes utiles, et partage: "perso".
+
+// Les entrées de listes dont ce perso a besoin. On prend TOUTES les cartes
+// des domaines de sa classe, pas juste les siennes : le joueur pourra ainsi
+// monter de niveau sur son téléphone.
+function listesDuPerso(perso) {
+  const classe = trouverEntree("classes", perso.classe);
+  const siennes = cartesDuPerso(perso);
+  const domaines = new Set([...(classe ? classe.domaines : []), ...siennes.map((c) => c.domaine)]);
+  return {
+    classes: listes.classes.filter((e) => e.id === perso.classe),
+    sousClasses: listes.sousClasses.filter((e) => e.id === perso.sousClasse),
+    ascendances: listes.ascendances.filter((e) => e.id === perso.ascendance),
+    communautes: listes.communautes.filter((e) => e.id === perso.communaute),
+    domaines: listes.domaines.filter((e) => domaines.has(e.id)),
+    cartes: listes.cartes.filter((e) => domaines.has(e.domaine)),
+  };
+}
+
+async function envoyerPerso(perso) {
+  // PIÈGE : les 2 persos d'exemple ont le même id sur TOUS les téléphones
+  // ("perso-1", "perso-2"). Envoyés tels quels, ils écraseraient ceux du
+  // joueur → on leur donne d'abord un vrai id unique, gardé ensuite.
+  if (/^perso-\d$/.test(perso.id)) {
+    perso.id = "perso-" + Date.now();
+    persoOuvertId = perso.id;
+    sauvegarder();
+    rendre();
+  }
+  const texte = JSON.stringify({
+    version: VERSION_DONNEES,
+    partage: "perso",
+    exporteLe: new Date().toISOString(),
+    personnages: [perso],
+    listes: listesDuPerso(perso),
+  }, null, 2);
+
+  // Menu "Partager" du téléphone (WhatsApp, Drive…). Chrome Android refuse
+  // de partager un .json → .txt, au contenu identique.
+  const nom = `duality-${versId(nomAffiche(perso)) || "perso"}.txt`;
+  const fichier = new File([texte], nom, { type: "text/plain" });
+  if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
+    try {
+      await navigator.share({ files: [fichier] });
+      return;
+    } catch (erreur) {
+      if (erreur.name === "AbortError") return;   // menu refermé : rien à faire
+      console.warn("Partage impossible, on télécharge :", erreur);
+    }
+  }
+  telecharger(fichier, nom);   // PC, ou partage refusé
+}
+
+// Un fichier reçu vient de QUELQU'UN D'AUTRE : ses ids finissent dans le HTML
+// (data-id="..."), donc on n'accepte que lettres, chiffres, "-" et "_".
+function idsSurs({ personnages: [p], listes: l }) {
+  const ok = (id) => /^[\p{L}\p{N}_-]+$/u.test(id);
+  return [p.id, ...p.cartes, ...p.coffre].every(ok)
+    && Object.values(l).flat().every((e) => ok(e.id))
+    && l.classes.every((e) => e.domaines.every((d) => d === "" || ok(d)))
+    && l.sousClasses.every((e) => ok(e.classe))
+    && l.cartes.every((e) => ok(e.domaine));
+}
+
+function recevoirPerso(recu, exporteLe) {
+  if (recu.personnages.length !== 1 || !idsSurs(recu)) {
+    alert(TEXTES.pasUneSauvegarde);
+    return;
+  }
+  const perso = recu.personnages[0];
+  const d = new Date(exporteLe);
+  const date = isNaN(d) ? TEXTES.dateInconnue
+    : d.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+
+  // Même id = le même perso, qui revient → on le remplace. Sinon on l'ajoute.
+  const index = personnages.findIndex((p) => p.id === perso.id);
+  const question = index === -1
+    ? TEXTES.confirmerAjoutPerso(nomAffiche(perso), date)
+    : TEXTES.confirmerMajPerso(nomAffiche(personnages[index]), nomAffiche(perso), date);
+  if (!confirm(question)) return;
+
+  // LISTES : ce qui manque est ajouté sans demander ; ce qui existe mais
+  // DIFFÈRE n'est remplacé qu'avec accord (le fichier d'un joueur peut être
+  // plus vieux que les corrections du MJ). Rien n'est jamais retiré.
+  const nouvelles = [];
+  const differentes = [];
+  Object.keys(LISTES_VIDES).forEach((cle) => {
+    recu.listes[cle].forEach((e) => {
+      const mienne = trouverEntree(cle, e.id);
+      if (!mienne) nouvelles.push([cle, e]);
+      else if (JSON.stringify(mienne) !== JSON.stringify(e)) differentes.push([cle, e]);
+    });
+  });
+  const noms = differentes.slice(0, 5).map(([, e]) => nomEntree(e)).join(", ") + (differentes.length > 5 ? "…" : "");
+  const prendre = differentes.length > 0 && confirm(TEXTES.confirmerMajListes(differentes.length, noms));
+
+  localStorage.setItem(CLE_SAUVEGARDE + "-avant-import", localStorage.getItem(CLE_SAUVEGARDE));
+  nouvelles.forEach(([cle, e]) => listes[cle].push(e));
+  if (prendre) {
+    differentes.forEach(([cle, e]) => { listes[cle] = listes[cle].map((x) => (x.id === e.id ? e : x)); });
+  }
+  if (index === -1) personnages.push(perso);
+  else personnages[index] = perso;
+  sauvegarder();
+
+  // On ouvre la fiche reçue : c'est la confirmation visible.
+  persoOuvertId = perso.id;
+  modeEdition = false;
+  ecran = null;
+  montee = null;
+  indexDeck = 0;
+  rendre();
+  window.scrollTo(0, 0);
 }
 
 // --- 4. LE RENDU : quel écran afficher ? ---------------------
@@ -3026,6 +3166,9 @@ document.getElementById("app").addEventListener("click", (event) => {
     case "max":
       modifierMax(trouverPerso(persoOuvertId), bouton.dataset.cle, Number(bouton.dataset.delta));
       break;
+    case "envoyer-perso":
+      envoyerPerso(trouverPerso(persoOuvertId));
+      return;
     case "exporter":
       exporter();
       break;
