@@ -108,7 +108,7 @@ Tout le reste est hors périmètre pour la V0.1.
 
 ## Licence (décisions du 2026-11-08/09)
 - DPCGL 2.0 lue : les applis/sites ne sont PAS dans les « Permitted Formats » ; l'usage privé entre amis n'est pas une « diffusion ». Traduire ne change rien (traduction = Adaptive Content).
-- Enguy envoie un mail à info@darringtonpress.com (brouillon fait le 2026-11-08) pour demander si une appli gratuite est acceptée. En attente de réponse.
+- Mail ENVOYÉ par Enguy à info@darringtonpress.com le 2026-12-29 (pas avant : le brouillon de novembre n'était jamais parti). Il demande : l'app est-elle acceptable telle quelle ? + A. les noms (classes, sous-classes, ascendances, communautés, cartes) ? + B. les textes des capacités et des cartes ? + mention 4.1 à afficher ? L'aide de l'IA (code et icône provisoire) y est annoncée, ainsi que l'intention de refaire l'icône. En attente de réponse.
 - En attendant : dépôt public, **aucun nom tiré du SRD dans le code** (pas de synonymes non plus). Noms de caracs/ressources (Agility, HP, Stress, Hope…) gardés : génériques, risque jugé faible (supposition).
 - Règle : **le code est public, le contenu reste privé.** Les listes et cartes saisies par Enguy (même reformulées : une reformulation reste du contenu dérivé) vivent dans le localStorage et ses exports JSON, jamais dans le dépôt.
 - Écran « À propos » fait (non-affiliation) ; mention 4.1 repoussée (voir Avancement V0.2).
