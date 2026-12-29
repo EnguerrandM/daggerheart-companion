@@ -341,7 +341,11 @@ Vérifié SRD : une carte = niveau, domaine, type (3 types : capacité / sort / 
 
 ## GEL CÔTÉ JOUEURS jusqu'à la partie de mi-janvier (décision d'Enguy, 2026-12-29)
 - Fiches, table, repos : seulement des corrections de bugs.
-- En discussion : un suivi de combat pour le MJ (monstres et PNJ), inspiré des « encounters » de Fresh Cut Grass.
+- **Suivi de combat du MJ (monstres, PNJ) : reporté** (Enguy, 2026-12-29), il garde Fresh Cut Grass en attendant. Pistes si on y revient :
+  - Bestiaire local, rempli en COLLANT le bloc d'un monstre copié depuis le PDF du SRD (rien dans le dépôt), exclu des fichiers envoyés aux joueurs (spoilers).
+  - Rencontre : PV / Stress par monstre, dégâts → PV selon les seuils, Peur 0-12, budget (3 × joueurs + 2). Pas d'initiative.
+  - Lui demander d'abord ce qu'il utilise vraiment dans Fresh Cut Grass.
+- **Après la partie** : retours de table d'abord, puis choisir entre synchro en direct et suivi de combat.
 
 ## Synchro en direct (après la partie, à cadrer)
 - Besoin (Enguy, 2026-12-29) : seulement pendant les séances, tous au même endroit ; Wi-Fi local ou Bluetooth lui conviendrait.
