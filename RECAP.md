@@ -326,17 +326,25 @@ Vérifié SRD : une carte = niveau, domaine, type (3 types : capacité / sort / 
 - Recevoir n'efface jamais rien : persos connus remplacés après confirmation, inconnus ajoutés. Même table = les membres s'additionnent ; autre table = elle prend la place de l'active.
 - Piège : une table renvoyée par un JOUEUR contient aussi sa vieille version des autres persos. En fin de séance, il renvoie SON perso, pas la table.
 
-### Menu Partager → Duality (`?v=58`), à valider sur téléphone
+### Menu Partager → Duality (`?v=58`), ✅ validé le 2026-12-29 (appui long → ⋮ → Partager → Duality)
 - Pourquoi : retrouver un fichier WhatsApp avec « Importer » est trop compliqué pour les joueurs.
 - `share_target` dans `manifest.json` → POST `partage-recu` intercepté par `sw.js` → cache `dhc-recu` → `?recu=1` → `importer()`.
 - Android + app INSTALLÉE depuis Chrome seulement. Pas sur iPhone (bouton Importer). Le manifeste d'une app déjà installée se met à jour avec retard : réinstaller l'app si « Duality » n'apparaît pas (après « Tout sauvegarder »).
+
+## V0.10 — repos court / long (`?v=59`, 2026-12-29), à valider sur téléphone
+- Règles vérifiées (SRD p. 52) : 2 actions par repos, la même peut être prise 2 fois. Court = 1d4 + tier ; long = tout. Se préparer : +1 Espoir, +2 chacun à plusieurs. Projet : repos long. Échange de cartes gratuit au début. 3 repos courts d'affilée → le suivant est long.
+- Bouton « 🌙 Repos » sous les ressources. Brouillon `repos`, rien ne change avant « Terminer ». `appliquerRepos()` sert à l'aperçu (sur une copie) ET à la validation.
+- Le d4 se lance à table (on touche 1 à 4) ou dans l'app (🎲).
+- Soin d'un allié : l'app dit combien, l'allié le reporte avec ses −/+.
+- Pas géré : compteur de repos courts, Peur du MJ, repos interrompu, capacités qui modifient les repos (sauf « une action de plus »).
+- Pas de changement de sauvegarde (v12).
 
 ## Synchro en direct (après la partie, à cadrer)
 - Besoin (Enguy, 2026-12-29) : seulement pendant les séances, tous au même endroit ; Wi-Fi local ou Bluetooth lui conviendrait.
 - Une page web ne peut ni jouer le serveur sur le Wi-Fi, ni parler en Bluetooth de téléphone à téléphone. Piste : **WebRTC** (téléphones reliés directement, celui du MJ au centre), avec un petit service en ligne ou des QR codes pour la mise en relation. À prototyper et à vérifier (Android + iPhone, veille de l'écran).
 
 ## Ensuite
-- **V0.10 : repos court / long**, avant la partie de mi-janvier. Autres idées : repos court / long, calculateur de dégâts, dépenser l'Espoir en touchant une expérience, anglais.
+- Idées : repos court / long, calculateur de dégâts, dépenser l'Espoir en touchant une expérience, anglais.
 - Rappels : contenu privé (localStorage + exports), jamais dans le dépôt (le PDF du SRD non plus). Pas de multiclassage. Réponse de Darrington Press attendue.
 
 **Petites dettes (non urgentes)** : icônes de l'app encore sarcelle/or (thème passé argent + or) → à refaire par Enguy ; bouton retour d'Android = perte possible d'un brouillon de capacité ; renommer le dépôt (optionnel).

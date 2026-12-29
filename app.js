@@ -67,6 +67,47 @@ const TEXTES = {
   confirmerMajPerso: (ancien, nom, date) =>
     `Tu as déjà ce perso (« ${ancien} »).\nLe REMPLACER par « ${nom} », version du ${date} ?\nTes autres persos ne changent pas.`,
 
+  // Repos (V0.10)
+  boutonRepos: "🌙 Repos",
+  titreRepos: (nom) => `Repos de ${nom}`,
+  reposCourt: "Repos court",
+  reposLong: "Repos long",
+  aideTypeRepos: "Court : environ une heure. Long : une nuit au campement. Après trois repos courts d'affilée, le suivant doit être long.",
+  aideReposCourt: "Le MJ gagne 1d4 Peur. Les capacités « une fois par repos » reviennent.",
+  aideReposLong: "Le MJ gagne 1d4 Peur, + 1 par perso. Les capacités « par repos » et « par repos long » reviennent.",
+  cartesRepos: "☰ Échanger des cartes avec le coffre (gratuit)",
+  retourRepos: "← Repos",
+  actionsTitre: (n, max) => `Actions (${n} / ${max})`,
+  actionsRepos: {
+    pv: "Soigner des blessures",
+    stress: "Relâcher la pression",
+    armure: "Réparer une armure",
+    espoir: "Se préparer",
+    projet: "Avancer un projet",
+  },
+  effetRepos: (type, court, tier) => ({
+    pv: court ? `1d4 + ${tier} PV, pour toi ou un allié` : "tous les PV, pour toi ou un allié",
+    stress: court ? `1d4 + ${tier} Stress en moins` : "tout le Stress en moins",
+    armure: court ? `1d4 + ${tier} emplacements d'armure, pour toi ou un allié` : "toute l'armure, pour toi ou un allié",
+    espoir: "+1 Espoir, ou +2 chacun si vous êtes plusieurs à le choisir",
+    projet: "avec l'accord du MJ, rien à noter ici",
+  })[type],
+  resultatD4: "Résultat du d4 :",
+  lancerD4: "🎲 Lancer",
+  surMoi: "Sur moi",
+  surAllie: "Sur un allié",
+  prepSeul: "Seul (+1)",
+  prepGroupe: "À plusieurs (+2)",
+  pourAllie: (type, n) => (type === "pv"
+    ? `Ton allié récupère ${n === Infinity ? "tous ses PV" : n + " PV"}.`
+    : `Ton allié répare ${n === Infinity ? "toute son armure" : n + " emplacement(s) d'armure"}.`) + " À reporter sur sa fiche.",
+  actionEnPlus: "+ Une action de plus (si une capacité le permet)",
+  apresRepos: "Après le repos",
+  armureMarquee: "Armure cochée",
+  validerRepos: "✓ Terminer le repos",
+  reposSansAction: "Choisis au moins une action.",
+  reposSansDe: "Il manque le résultat d'un d4.",
+
   // Table et ressources (V0.9)
   nomTableDefaut: "Ma table",
   titreTable: (nom, n) => `${nom} (${n})`,
@@ -445,7 +486,7 @@ const VERSION_DONNEES = 12;
 
 // Version de l'APP (affichée dans "À propos"). À ne pas confondre avec
 // VERSION_DONNEES, qui ne change que quand la forme des données change.
-const VERSION_APP = "0.9";
+const VERSION_APP = "0.10-dev";
 
 // Numéro de BUILD = le N de "app.js?v=N" dans index.html. On le LIT
 // plutôt que de le recopier : une seule source de vérité, impossible
@@ -862,6 +903,9 @@ let entreeEditee = null;
 // Montée de niveau en cours (écran "montee"), ou null. C'est un BROUILLON :
 // le perso n'est pas touché avant "✓ Passer au niveau N". Forme : ouvrirMontee().
 let montee = null;
+
+// Repos en cours (écran "repos"), ou null. Brouillon aussi : ouvrirRepos().
+let repos = null;
 
 // Quelle carte du deck est affichée (0 = la première). État d'interface,
 // gardé à part car rendre() redessine toute la fiche à chaque +/− :
@@ -2056,6 +2100,7 @@ function afficherDeck(perso) {
       ${caracsJeu(perso)}
       <h3>${TEXTES.ressources}</h3>
       ${ressourcesLecture(perso)}
+      <button class="retour plein" data-action="ouvrir-repos">${TEXTES.boutonRepos}</button>
       ${competenceLecture(perso)}
       <h3>${TEXTES.experiences}</h3>
       ${experiencesLecture(perso)}
@@ -2763,7 +2808,7 @@ function afficherGestionCartes(perso) {
       </div>`;
   };
   return `
-    <button class="retour" data-action="retour-fiche">${TEXTES.retourFiche}</button>
+    <button class="retour" data-action="retour-fiche">${repos ? TEXTES.retourRepos : TEXTES.retourFiche}</button>
     <h2>${TEXTES.titreGestionCartes}</h2>
     <p class="aide">${TEXTES.aideCoffre}</p>
     <h3>${TEXTES.cartesActives(actives.length, ACTIVES_MAX)}</h3>
@@ -2778,6 +2823,143 @@ function afficherGestionCartes(perso) {
   `;
 }
 
+
+// --- 3a-bis. LES REPOS (V0.10) -------------------------------
+// Règles vérifiées dans le SRD 2.0 (p. 52) : 2 actions par repos (la même
+// peut être prise 2 fois). Court = 1d4 + tier du perso ; long = tout.
+
+// Une ligne = une action.
+//   allie = peut viser quelqu'un d'autre   court = existe en repos court ?
+const ACTIONS_REPOS = [
+  { type: "pv", allie: true, court: true },
+  { type: "stress", allie: false, court: true },
+  { type: "armure", allie: true, court: true },
+  { type: "espoir", allie: false, court: true },
+  { type: "projet", allie: false, court: false },
+];
+const ACTIONS_PAR_REPOS = 2;
+
+function infoRepos(type) {
+  return ACTIONS_REPOS.find((a) => a.type === type);
+}
+
+// Ce choix demande-t-il un d4 ? (repos court, et tout sauf l'Espoir)
+function demandeDe(choix) {
+  return repos.type === "court" && choix.type !== "espoir";
+}
+
+function ouvrirRepos() {
+  // type "" = pas encore choisi. enPlus = actions en plus données par une capacité.
+  repos = { type: "", choix: [], enPlus: 0 };
+}
+
+// Combien rend ce choix ? Infinity = "tout" (le Clamp fera le reste).
+// null = dé pas encore lancé.
+function montantRepos(perso, choix) {
+  if (choix.type === "espoir") return choix.aPlusieurs ? 2 : 1;
+  if (repos.type === "long") return Infinity;
+  return choix.de === 0 ? null : choix.de + palierDuNiveau(perso.niveau);
+}
+
+// Applique les choix à un perso. Sert 2 fois : sur une COPIE pour l'aperçu,
+// sur le vrai perso à la validation → l'aperçu ne peut pas mentir.
+function appliquerRepos(perso) {
+  const r = perso.ressources;
+  const a = perso.defense.armure;
+  repos.choix.forEach((c) => {
+    const n = montantRepos(perso, c);
+    if (n === null || c.allie || c.type === "projet") return;
+    // Rappel : PV et Espoir comptent ce qu'il RESTE (ils montent) ; Stress
+    // et armure comptent ce qui est MARQUÉ (ils descendent).
+    if (c.type === "pv") r.pv.actuel = Math.min(r.pv.max, r.pv.actuel + n);
+    if (c.type === "espoir") r.espoir.actuel = Math.min(r.espoir.max, r.espoir.actuel + n);
+    if (c.type === "stress") r.stress.actuel = Math.max(0, r.stress.actuel - n);
+    if (c.type === "armure") a.actuel = Math.max(0, a.actuel - n);
+  });
+}
+
+function afficherRepos(perso) {
+  const entete = `
+    <button class="retour" data-action="quitter-repos">${TEXTES.annuler}</button>
+    <h2>${TEXTES.titreRepos(echapper(nomAffiche(perso)))}</h2>`;
+  const puce = (action, donnees, label, prise) =>
+    `<button class="puce" data-action="${action}" ${donnees} aria-pressed="${prise}">${label}</button>`;
+  const types = `
+    <div class="puces">
+      ${puce("type-repos", 'data-type="court"', TEXTES.reposCourt, repos.type === "court")}
+      ${puce("type-repos", 'data-type="long"', TEXTES.reposLong, repos.type === "long")}
+    </div>`;
+  if (!repos.type) return `${entete}<article class="fiche">${types}<p class="aide">${TEXTES.aideTypeRepos}</p></article>`;
+
+  const court = repos.type === "court";
+  const tier = palierDuNiveau(perso.niveau);
+  const max = ACTIONS_PAR_REPOS + repos.enPlus;
+  const complet = repos.choix.length >= max;
+  const actions = ACTIONS_REPOS.filter((a) => a.court || !court).map((a) => `
+    <button class="amelioration" data-action="ajouter-repos" data-type="${a.type}" ${complet ? "disabled" : ""}>
+      <span>${TEXTES.actionsRepos[a.type]}<span class="raison">${TEXTES.effetRepos(a.type, court, tier)}</span></span>
+    </button>`).join("");
+
+  const choix = repos.choix.map((c, i) => {
+    const n = montantRepos(perso, c);
+    const de = demandeDe(c) ? `
+      <p class="aide">${TEXTES.resultatD4}</p>
+      <div class="puces">
+        ${[1, 2, 3, 4].map((v) => puce("de-repos", `data-index="${i}" data-valeur="${v}"`, v, c.de === v)).join("")}
+        ${puce("de-repos", `data-index="${i}" data-valeur="0"`, TEXTES.lancerD4, false)}
+      </div>` : "";
+    const cible = infoRepos(c.type).allie ? `
+      <div class="puces">
+        ${puce("cible-repos", `data-index="${i}" data-valeur="non"`, TEXTES.surMoi, !c.allie)}
+        ${puce("cible-repos", `data-index="${i}" data-valeur="oui"`, TEXTES.surAllie, c.allie)}
+      </div>` : "";
+    const groupe = c.type === "espoir" ? `
+      <div class="puces">
+        ${puce("groupe-repos", `data-index="${i}" data-valeur="non"`, TEXTES.prepSeul, !c.aPlusieurs)}
+        ${puce("groupe-repos", `data-index="${i}" data-valeur="oui"`, TEXTES.prepGroupe, c.aPlusieurs)}
+      </div>` : "";
+    // Pour un allié, on ne touche pas à SA fiche (elle est sur son
+    // téléphone) : on dit juste combien il récupère.
+    const allie = c.allie && n !== null ? `<p>${TEXTES.pourAllie(c.type, n)}</p>` : "";
+    return `
+      <div class="capacite-edition">
+        <div class="barre">
+          <span>${TEXTES.actionsRepos[c.type]}</span>
+          <button class="retirer-capacite" data-action="retirer-repos" data-index="${i}">✕</button>
+        </div>
+        ${cible}${de}${groupe}${allie}
+      </div>`;
+  }).join("");
+
+  // Aperçu : on applique sur une copie et on compare.
+  const apres = structuredClone(perso);
+  appliquerRepos(apres);
+  const lignes = [
+    [TEXTES.hp, perso.ressources.pv, apres.ressources.pv],
+    [TEXTES.stress, perso.ressources.stress, apres.ressources.stress],
+    [TEXTES.hope, perso.ressources.espoir, apres.ressources.espoir],
+    [TEXTES.armureMarquee, perso.defense.armure, apres.defense.armure],
+  ].filter(([, avant]) => avant.max !== null)
+    .map(([label, avant, ensuite]) => `
+      <div class="ligne-valeur"><span>${label}</span>
+        <span>${avant.actuel === ensuite.actuel ? avant.actuel : `${avant.actuel} → <strong>${ensuite.actuel}</strong>`} / ${avant.max}</span></div>`).join("");
+
+  return `
+    ${entete}
+    <article class="fiche fiche-perso">
+      ${types}
+      <p class="aide">${court ? TEXTES.aideReposCourt : TEXTES.aideReposLong}</p>
+      ${perso.cartes.length > 0 ? `<button class="retour plein" data-action="gerer-cartes">${TEXTES.cartesRepos}</button>` : ""}
+      <h3>${TEXTES.actionsTitre(repos.choix.length, max)}</h3>
+      ${actions}
+      ${complet ? `<button class="petit-ajout" data-action="action-en-plus">${TEXTES.actionEnPlus}</button>` : ""}
+      ${choix ? `<h4>${TEXTES.tesChoix}</h4>${choix}` : ""}
+      <h3>${TEXTES.apresRepos}</h3>
+      ${lignes}
+    </article>
+    <button class="ajouter" data-action="valider-repos">${TEXTES.validerRepos}</button>
+  `;
+}
 
 // --- 3b. EXPORT / IMPORT JSON --------------------------------
 
@@ -2841,6 +3023,7 @@ async function importer(fichier) {
   modeEdition = false;
   ecran = null;
   montee = null;
+  repos = null;
   sauvegarder();
   rendre();
 }
@@ -3036,6 +3219,7 @@ function recevoir(partage, recu, exporteLe) {
   ecran = partage === "ressources" ? "listes" : null;
   modeEdition = false;
   montee = null;
+  repos = null;
   indexDeck = 0;
   rendre();
   window.scrollTo(0, 0);
@@ -3072,6 +3256,10 @@ function rendre() {
   const perso = trouverPerso(persoOuvertId);
   if (perso && ecran === "cartes") {
     zone.innerHTML = afficherGestionCartes(perso);
+    return;
+  }
+  if (perso && ecran === "repos" && repos) {
+    zone.innerHTML = afficherRepos(perso);
     return;
   }
   if (perso && ecran === "montee" && montee) {
@@ -3148,7 +3336,7 @@ document.getElementById("app").addEventListener("click", (event) => {
       ecran = "cartes";
       break;
     case "retour-fiche":
-      ecran = null;
+      ecran = repos ? "repos" : null;   // les cartes s'ouvrent aussi pendant un repos
       break;
     case "ranger-carte":
       rangerCarte(trouverPerso(persoOuvertId), bouton.dataset.id);
@@ -3156,6 +3344,58 @@ document.getElementById("app").addEventListener("click", (event) => {
     case "rappeler-carte":
       rappelerCarte(trouverPerso(persoOuvertId), bouton.dataset.id, bouton.dataset.payer === "oui");
       break;
+
+    // --- Repos ---
+    case "ouvrir-repos":
+      ouvrirRepos();
+      caracOuverte = null;
+      ecran = "repos";
+      rendre();
+      window.scrollTo(0, 0);
+      return;
+    case "quitter-repos":
+      repos = null;
+      ecran = null;
+      break;
+    case "type-repos":
+      // Changer de type vide les choix : leurs effets ne sont plus les mêmes.
+      if (repos.type !== bouton.dataset.type) repos = { type: bouton.dataset.type, choix: [], enPlus: 0 };
+      break;
+    case "ajouter-repos":
+      if (repos.choix.length < ACTIONS_PAR_REPOS + repos.enPlus) {
+        repos.choix.push({ type: bouton.dataset.type, de: 0, allie: false, aPlusieurs: false });
+      }
+      break;
+    case "retirer-repos":
+      repos.choix.splice(Number(bouton.dataset.index), 1);
+      break;
+    case "action-en-plus":
+      repos.enPlus += 1;
+      break;
+    case "de-repos":
+      // 0 = "🎲 Lancer" : l'app tire de 1 à 4 (≈ Random Integer in Range).
+      repos.choix[Number(bouton.dataset.index)].de = Number(bouton.dataset.valeur) || 1 + Math.floor(Math.random() * 4);
+      break;
+    case "cible-repos":
+      repos.choix[Number(bouton.dataset.index)].allie = bouton.dataset.valeur === "oui";
+      break;
+    case "groupe-repos":
+      repos.choix[Number(bouton.dataset.index)].aPlusieurs = bouton.dataset.valeur === "oui";
+      break;
+    case "valider-repos": {
+      const perso = trouverPerso(persoOuvertId);
+      if (repos.choix.length === 0 || repos.choix.some((c) => demandeDe(c) && c.de === 0)) {
+        alert(repos.choix.length === 0 ? TEXTES.reposSansAction : TEXTES.reposSansDe);
+        return;
+      }
+      appliquerRepos(perso);
+      sauvegarder();
+      repos = null;
+      ecran = null;
+      rendre();
+      window.scrollTo(0, 0);
+      return;
+    }
 
     // --- Montée de niveau ---
     case "ouvrir-montee":
