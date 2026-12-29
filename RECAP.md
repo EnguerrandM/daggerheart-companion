@@ -318,13 +318,18 @@ Vérifié SRD : une carte = niveau, domaine, type (3 types : capacité / sort / 
 - Limite : pas de fusion. Si le MJ et le joueur modifient le même perso chacun de leur côté, le dernier importé gagne.
 - Pas de changement de format de sauvegarde (v11).
 
-## V0.9 — table et listes (`?v=57`, 2026-12-29), à valider sur téléphone
+## V0.9 — table et listes (`?v=57`), ✅ validée le 2026-12-29 sur 2 téléphones (listes, table, retour d'un perso par WhatsApp)
 - Découpage voulu par Enguy en vue d'une synchro : les LISTES (bougent peu, gérées par le MJ) séparées des PERSOS (bougent tout le temps, gérés par les joueurs), réunis par une TABLE. Une seule table active.
 - Sauvegarde **v12** : `table: { id, nom, persos: [ids] }` dans l'enveloppe (variable `tableActive`). Vide à la migration.
 - Accueil : la table d'abord, puis « Autres persos ». Écran « Gérer la table » : nom, ajouter / retirer (ne supprime pas le perso), envoyer.
 - 4 fichiers, UN bouton Importer (champ `partage`) : `perso`, `table`, `ressources` (toutes les listes, bouton dans ☰ Listes), et la sauvegarde complète (sans `partage`), la seule qui remplace tout.
 - Recevoir n'efface jamais rien : persos connus remplacés après confirmation, inconnus ajoutés. Même table = les membres s'additionnent ; autre table = elle prend la place de l'active.
 - Piège : une table renvoyée par un JOUEUR contient aussi sa vieille version des autres persos. En fin de séance, il renvoie SON perso, pas la table.
+
+### Menu Partager → Duality (`?v=58`), à valider sur téléphone
+- Pourquoi : retrouver un fichier WhatsApp avec « Importer » est trop compliqué pour les joueurs.
+- `share_target` dans `manifest.json` → POST `partage-recu` intercepté par `sw.js` → cache `dhc-recu` → `?recu=1` → `importer()`.
+- Android + app INSTALLÉE depuis Chrome seulement. Pas sur iPhone (bouton Importer). Le manifeste d'une app déjà installée se met à jour avec retard : réinstaller l'app si « Duality » n'apparaît pas (après « Tout sauvegarder »).
 
 ## Synchro en direct (après la partie, à cadrer)
 - Besoin (Enguy, 2026-12-29) : seulement pendant les séances, tous au même endroit ; Wi-Fi local ou Bluetooth lui conviendrait.

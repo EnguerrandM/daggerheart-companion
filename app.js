@@ -445,7 +445,7 @@ const VERSION_DONNEES = 12;
 
 // Version de l'APP (affichée dans "À propos"). À ne pas confondre avec
 // VERSION_DONNEES, qui ne change que quand la forme des données change.
-const VERSION_APP = "0.9-dev";
+const VERSION_APP = "0.9";
 
 // Numéro de BUILD = le N de "app.js?v=N" dans index.html. On le LIT
 // plutôt que de le recopier : une seule source de vérité, impossible
@@ -3581,3 +3581,19 @@ document.getElementById("fichier-import").addEventListener("change", (event) => 
 // Premier affichage au chargement de la page
 sauvegarder(); // enregistre tout de suite la liste (utile juste après la migration)
 rendre();
+
+// --- 8. FICHIER REÇU PAR LE MENU "PARTAGER" (Android) --------
+// Le service worker (sw.js) a posé le fichier dans une boîte aux lettres et
+// ouvert l'app avec ?recu=1. On le prend, on vide la boîte, puis on suit
+// exactement le même chemin que le bouton Importer (mêmes questions).
+async function ouvrirFichierRecu() {
+  if (!new URL(location.href).searchParams.has("recu")) return;
+  history.replaceState(null, "", location.pathname);   // enlève ?recu=1 : recharger ne réimporte pas
+  const boite = await caches.open("dhc-recu");
+  const reponse = await boite.match("fichier-recu");
+  await boite.delete("fichier-recu");
+  // Une Response a .text(), comme un fichier : importer() ne voit pas la différence.
+  if (reponse) importer(reponse);
+  else alert(TEXTES.jsonIllisible);
+}
+ouvrirFichierRecu();

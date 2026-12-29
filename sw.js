@@ -46,12 +46,37 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const requete = event.request;
 
+  // Fichier partagé depuis une autre app (WhatsApp → Partager → Duality).
+  // Android l'envoie en POST à l'adresse déclarée dans manifest.json
+  // (share_target). GitHub Pages ne sait pas recevoir un POST : c'est ICI
+  // qu'on l'intercepte, rien ne part sur Internet.
+  if (requete.method === "POST" && new URL(requete.url).pathname.endsWith("/partage-recu")) {
+    event.respondWith(recevoirPartage(requete));
+    return;
+  }
+
   // On ne gère que les lectures (GET) de NOTRE site. Le reste passe tel quel.
   if (requete.method !== "GET") return;
   if (new URL(requete.url).origin !== self.location.origin) return;
 
   event.respondWith(reseauDabord(requete));
 });
+
+// Le service worker n'a pas accès à localStorage ni à l'écran : il pose le
+// fichier dans un cache "boîte aux lettres", puis ouvre l'app avec ?recu=1.
+// app.js le prend là et lance l'import normal.
+async function recevoirPartage(requete) {
+  const accueil = new URL("./", self.registration.scope).href;
+  try {
+    const fichier = (await requete.formData()).get("fichier");
+    const boite = await caches.open("dhc-recu");
+    await boite.put("fichier-recu", new Response(await fichier.text()));
+  } catch (erreur) {
+    console.warn("Partage illisible :", erreur);   // l'app dira "fichier illisible"
+  }
+  // 303 = "va voir là-bas, en GET" : recharger la page ne renvoie pas le fichier.
+  return Response.redirect(accueil + "?recu=1", 303);
+}
 
 async function reseauDabord(requete) {
   try {
